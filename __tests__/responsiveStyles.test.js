@@ -48,6 +48,21 @@ describe('responsive style rules that make the game fit different screens', () =
     expect(width[1]).toMatch(/var\(--board-max-width\)/);
   });
 
+  test('smallest board: tiles are never under 24px, and the game screen scrolls instead', () => {
+    const px = (css, property) => Number(css.match(new RegExp(property + ':\\s*(\\d+)px'))[1]);
+    const root = ruleFrom(gameCss, ':root');
+    const phoneRoot = ruleFrom(blockFrom(gameCss, '@media (max-width: 480px)'), ':root');
+    const border = px(ruleFrom(gameCss, '#gameBoard'), 'border');
+    const aroundTiles = 6 * px(root, '--board-gap') + 2 * px(root, '--board-padding') + 2 * border;
+    const smallestTile = css => (px(css, '--board-min-size') - aroundTiles) / 7;
+
+    expect(smallestTile(root)).toBeGreaterThanOrEqual(24);
+    expect(smallestTile(phoneRoot)).toBeGreaterThanOrEqual(24);
+
+    expect(ruleFrom(gameCss, '#game-board-wrapper')).toMatch(/min-height:\s*calc\(var\(--board-min-size\)/);
+    expect(ruleFrom(gameCss, '.container.game-active')).toMatch(/overflow:\s*hidden auto;/);
+  });
+
   test('dialogs: .modal has overflow-y auto so long dialogs scroll', () => {
     const modalRule = ruleFrom(modalCss, '.modal');
     expect(modalRule).toMatch(/overflow-y:\s*auto/);
