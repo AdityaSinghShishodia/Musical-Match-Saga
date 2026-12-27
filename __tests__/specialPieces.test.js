@@ -150,6 +150,22 @@ describe('special pieces integration', () => {
     expect(announce).toHaveBeenCalledWith(expect.stringContaining('Special piece created: Violin row line clear'));
   });
 
+  test('matching 4 in a row into the second tile puts the row-clear there and not on the third', async () => {
+    setCell(gameBoard, 3, 0, '🎻');
+    setCell(gameBoard, 3, 1, '🥁');
+    setCell(gameBoard, 3, 2, '🎻');
+    setCell(gameBoard, 3, 3, '🎻');
+    setCell(gameBoard, 2, 1, '🎻');
+
+    await trySwap(cellAt(gameBoard, 2, 1), cellAt(gameBoard, 3, 1));
+
+    expect(board.getTileData(cellAt(gameBoard, 3, 1))).toEqual({
+      symbol: '🎻',
+      special: SPECIAL_TYPES.ROW_CLEAR,
+    });
+    expect(board.getTileData(cellAt(gameBoard, 3, 2)).special).toBeNull();
+  });
+
   test('matching 4 in a column creates a col-clear piece at the swapped tile', async () => {
     // Col 4: rows 1, 2, 4 are 🎻; row 3 col 4 is 🥁; row 3 col 3 is 🎻
     setCell(gameBoard, 1, 4, '🎻');
@@ -355,6 +371,22 @@ describe('special pieces integration', () => {
       SPECIAL_BONUS[SPECIAL_TYPES.ROW_CLEAR] +
       SPECIAL_BONUS[SPECIAL_TYPES.COL_CLEAR] +
       SPECIAL_BONUS[SPECIAL_TYPES.COL_CLEAR]
+    );
+  });
+
+  test('swapping two line-clears that chain into a third special scores the exact bonus', async () => {
+    setCell(gameBoard, 2, 1, '🎹', SPECIAL_TYPES.ROW_CLEAR);
+    setCell(gameBoard, 2, 2, '🎺', SPECIAL_TYPES.COL_CLEAR);
+    setCell(gameBoard, 2, 5, '🎻', SPECIAL_TYPES.COL_CLEAR);
+
+    await trySwap(cellAt(gameBoard, 2, 1), cellAt(gameBoard, 2, 2));
+
+    // Row 2 + col 2 = 13 tiles, plus 6 remaining tiles in col 5 = 19 cleared tiles
+    expect(gameState.score).toBe(
+      SPECIAL_BONUS[SPECIAL_TYPES.ROW_CLEAR] +
+      SPECIAL_BONUS[SPECIAL_TYPES.COL_CLEAR] +
+      SPECIAL_BONUS[SPECIAL_TYPES.COL_CLEAR] +
+      19 * SPECIAL_TILE_BONUS
     );
   });
 
