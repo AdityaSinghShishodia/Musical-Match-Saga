@@ -182,6 +182,7 @@ export function hideLeaderboard() {
 export function showMenu({ moveFocus = true } = {}) {
   if (gameState.isTransitioning) {gameState.timerActive = false;}
   cancelLevelTransition();
+  gameState.zenEndPending = false;
   updateScoreDisplay(dom.scoreDisplay, gameState.score, { animate: false, announceResult: false });
   dom.container?.classList.remove('game-active');
   dom.container?.classList.add('home-active');
@@ -751,10 +752,13 @@ export function startZenMode() {
 // Nothing is saved and no level outcome is recorded.
 export function endZenSession() {
   if (!isZenMode()) {return;}
-  // A swap may still be resolving (animation awaits). Invalidate its
-  // session now, before snapshotting the summary, so when that promise
-  // resumes it aborts instead of treating the result as a level move
-  // (auto-save / win check) once the player heads Home from the summary.
+  if (gameState.isResolving) {
+    if (!gameState.zenEndPending) {
+      gameState.zenEndPending = true;
+      gameState.timerActive = false;
+    }
+    return;
+  }
   invalidateGameSession();
   gameState.timerActive = false;
   stopTimer(gameState);

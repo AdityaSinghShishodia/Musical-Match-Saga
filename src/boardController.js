@@ -37,7 +37,7 @@ import {
 } from './constants.js';
 import { wireUpCellEvents } from './events.js';
 import { boardEventHandlers } from './boardEventHandlers.js';
-import { autoSaveProgress } from './gameController.js';
+import { autoSaveProgress, endZenSession } from './gameController.js';
 import { announce, formatScore, prefersReducedMotion } from './utils.js';
 import { recordSwap, recordMatchInfo, recordMatchGroup, recordChain, recordClearAll, evaluateAchievements } from './achievements.js';
 import { pauseTimerForModal } from './timer.js';
@@ -255,6 +255,9 @@ export async function trySwap(sourceCell, targetCell) {
     if (reshuffled) { showShuffleMessage(); }
   } finally {
     gameState.isResolving = false;
+    if (wasZen && gameState.zenEndPending && !isStaleSwap(session)) {
+      endZenSession();
+    }
   }
 }
 

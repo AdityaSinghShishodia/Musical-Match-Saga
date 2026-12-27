@@ -12,6 +12,7 @@ import * as board from '../src/board.js';
 import * as gameController from '../src/gameController.js';
 import {
     BOARD_SIZE,
+    SWAP_DURATION_MS,
     MATCH_CLEAR_DURATION_MS,
     TILE_DROP_DURATION_MS
 } from '../src/constants.js';
@@ -354,11 +355,144 @@ describe('match clear, drop, and chain animations', () => {
         expect(gameState.isResolving).toBe(false);
         expect(gameState.score).toBe(10);
     });
+
+    function createZenSummaryDom() {
+        const modal = document.createElement('div');
+        modal.id = 'zenSummaryModal';
+        modal.classList.add('hidden');
+        const score = document.createElement('p');
+        score.id = 'zenSummaryScore';
+        const matches = document.createElement('p');
+        matches.id = 'zenSummaryMatches';
+        const longestCombo = document.createElement('p');
+        longestCombo.id = 'zenSummaryLongestCombo';
+        const continueBtn = document.createElement('button');
+        continueBtn.id = 'zenSummaryContinueBtn';
+        const endBtn = document.createElement('button');
+        endBtn.id = 'endZenSessionBtn';
+        modal.append(score, matches, longestCombo, continueBtn);
+        document.body.append(modal, endBtn);
+        return { modal, score, matches, longestCombo, endBtn };
+    }
+
+    test('ending a zen session during a match waits for the move, includes it in the summary, and leaves a full board after Keep playing', async () => {
+        const { modal, score, matches, longestCombo, endBtn } = createZenSummaryDom();
+        try {
+            Object.assign(gameState, {
+                mode: 'zen',
+                sessionId: 1,
+                movesLeft: Infinity,
+                matchCount: 0,
+                longestCombo: 0,
+                zenEndPending: false
+            });
+            setCell(3, 0, '🎻');
+            setCell(3, 1, '🎻');
+            setCell(3, 2, '🥁');
+            setCell(2, 2, '🎻');
+            setCell(1, 2, '🎷');
+
+            const move = trySwap(cellAt(2, 2), cellAt(3, 2));
+            await jest.advanceTimersByTimeAsync(SWAP_DURATION_MS);
+            expect(cellAt(3, 0).classList.contains('matched')).toBe(true);
+            expect(cellAt(3, 1).classList.contains('matched')).toBe(true);
+            expect(cellAt(3, 2).classList.contains('matched')).toBe(true);
+
+            gameController.endZenSession();
+            gameController.endZenSession();
+            expect(modal.classList.contains('hidden')).toBe(true);
+            expect(gameState.sessionId).toBe(1);
+            expect(gameState.timerActive).toBe(false);
+
+            await jest.advanceTimersByTimeAsync(MATCH_CLEAR_DURATION_MS);
+            expect(cellAt(3, 0).classList.contains('dropping')).toBe(true);
+            expect(modal.classList.contains('hidden')).toBe(true);
+
+            await jest.advanceTimersByTimeAsync(TILE_DROP_DURATION_MS);
+            await move;
+
+            expect(gameState.isResolving).toBe(false);
+            expect(modal.classList.contains('hidden')).toBe(false);
+            expect(score.textContent).toBe('Score: 10');
+            expect(matches.textContent).toBe('Matches: 1');
+            expect(longestCombo.textContent).toBe('Longest combo: 1');
+            expect(gameState.sessionId).toBe(2);
+            expect(gameController.autoSaveProgress).not.toHaveBeenCalled();
+
+            gameController.hideZenSummary();
+            expect(modal.classList.contains('hidden')).toBe(true);
+            expect(gameState.timerActive).toBe(true);
+
+            const cells = Array.from(gameBoard.querySelectorAll('.cell'));
+            expect(cells).toHaveLength(BOARD_SIZE * BOARD_SIZE);
+            cells.forEach(cell => {
+                expect(cell.classList.contains('matched')).toBe(false);
+                expect(board.getTileData(cell).symbol).not.toBe('');
+            });
+            expect(board.findMatches(board.readGrid(gameBoard, BOARD_SIZE))).toEqual([]);
+        } finally {
+            modal.remove();
+            endBtn.remove();
+            gameState.mode = 'levels';
+            gameState.matchCount = 0;
+            gameState.longestCombo = 0;
+            gameState.zenEndPending = false;
+        }
+    });
+
+    test('going home while waiting to end a zen session drops the pending summary when the move ends', async () => {
+        const { modal, endBtn } = createZenSummaryDom();
+        try {
+            Object.assign(gameState, {
+                mode: 'zen',
+                sessionId: 1,
+                movesLeft: Infinity,
+                matchCount: 0,
+                longestCombo: 0,
+                zenEndPending: false
+            });
+            setCell(3, 0, '🎻');
+            setCell(3, 1, '🎻');
+            setCell(3, 2, '🥁');
+            setCell(2, 2, '🎻');
+            setCell(1, 2, '🎷');
+
+            const move = trySwap(cellAt(2, 2), cellAt(3, 2));
+            await jest.advanceTimersByTimeAsync(SWAP_DURATION_MS);
+
+            gameController.endZenSession();
+            expect(modal.classList.contains('hidden')).toBe(true);
+            expect(gameState.sessionId).toBe(1);
+
+            gameController.goHome();
+            await jest.advanceTimersByTimeAsync(MATCH_CLEAR_DURATION_MS + TILE_DROP_DURATION_MS);
+            await move;
+
+            expect(gameState.isResolving).toBe(false);
+            expect(gameState.mode).toBe('levels');
+            expect(gameState.zenEndPending).toBe(false);
+            expect(gameState.score).toBe(0);
+            expect(modal.classList.contains('hidden')).toBe(true);
+            expect(gameController.autoSaveProgress).not.toHaveBeenCalled();
+        } finally {
+            modal.remove();
+            endBtn.remove();
+            gameState.mode = 'levels';
+            gameState.matchCount = 0;
+            gameState.longestCombo = 0;
+            gameState.zenEndPending = false;
+        }
+    });
 });
 jest.mock('../src/domElements.js', () => new Proxy({}, {
     get(_target, property) {
+        // Lets `import * as dom` read from this proxy instead of copying it.
+        if (property === '__esModule') {return true;}
         if (property === 'objectiveCounters') {
             return globalThis.document.getElementById('objective-counters');
+        }
+        if (typeof property === 'string' && (property.startsWith('zenSummary') || property === 'endZenSessionBtn')) {
+            return globalThis.document.getElementById(property) || undefined;
         }
         return undefined;
     }
