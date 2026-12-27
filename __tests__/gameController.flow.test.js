@@ -102,7 +102,8 @@ import * as boardMock from '../src/board.js';
 import * as timerMock from '../src/timer.js';
 import * as levelOutcomesMock from '../src/levelOutcomes.js';
 import { LEVELS as mockLevels } from '../src/levels.js';
-import { gameState } from '../src/gameState.js';
+import { gameState, setSelectedCell } from '../src/gameState.js';
+import { handleCellActivate } from '../src/interaction.js';
 import { resetSaveFailureNotice } from '../src/saveFailureNotice.js';
 import { INITIAL_LIVES, BOARD_SIZE, SYMBOLS, TIMER_MODES } from '../src/constants.js';
 import * as dom from '../src/domElements.js';
@@ -219,6 +220,7 @@ describe('gameController flow', () => {
       score: 0,
       totalScore: 0,
       isResolving: false,
+      zenEndPending: false,
       level: 1,
       levelComplete: false,
       levelEndSave: null,
@@ -1565,6 +1567,85 @@ describe('gameController flow', () => {
       gameState.mode = 'levels';
       endZenSession();
       expect(dom.zenSummaryModal.classList.contains('hidden')).toBe(true);
+    });
+
+    test('endZenSession while resolving waits, ignores a second press, and blocks taps until the summary closes', async () => {
+      startZenMode();
+      const cell = document.createElement('div');
+      cell.classList.add('cell');
+      dom.zenSummaryModal.append(
+        dom.zenSummaryScore, dom.zenSummaryMatches, dom.zenSummaryLongestCombo,
+        dom.zenSummaryContinueBtn, dom.zenSummaryHomeBtn,
+      );
+      document.body.append(dom.zenSummaryModal, dom.endZenSessionBtn);
+      try {
+        const zenSessionId = gameState.sessionId;
+        gameState.isResolving = true;
+        gameState.score = 10;
+        gameState.matchCount = 1;
+
+        endZenSession();
+        expect(dom.zenSummaryModal.classList.contains('hidden')).toBe(true);
+        expect(gameState.sessionId).toBe(zenSessionId);
+        expect(gameState.timerActive).toBe(false);
+        expect(gameState.zenEndPending).toBe(true);
+
+        endZenSession();
+        expect(dom.zenSummaryModal.classList.contains('hidden')).toBe(true);
+        expect(gameState.sessionId).toBe(zenSessionId);
+
+        await handleCellActivate({ currentTarget: cell }, gameState, setSelectedCell, jest.fn(), jest.fn());
+        expect(cell.classList.contains('selected')).toBe(false);
+        expect(gameState.selectedCell).toBeNull();
+
+        gameState.score = 20;
+        gameState.matchCount = 2;
+        gameState.longestCombo = 2;
+        gameState.isResolving = false;
+        endZenSession();
+
+        expect(dom.zenSummaryModal.classList.contains('hidden')).toBe(false);
+        expect(dom.zenSummaryScore.textContent).toBe('Score: 20');
+        expect(dom.zenSummaryMatches.textContent).toBe('Matches: 2');
+        expect(dom.zenSummaryLongestCombo.textContent).toBe('Longest combo: 2');
+        expect(gameState.sessionId).toBe(zenSessionId + 1);
+        expect(gameState.zenEndPending).toBe(false);
+
+        await handleCellActivate({ currentTarget: cell }, gameState, setSelectedCell, jest.fn(), jest.fn());
+        expect(cell.classList.contains('selected')).toBe(false);
+        expect(gameState.selectedCell).toBeNull();
+
+        hideZenSummary();
+        await handleCellActivate({ currentTarget: cell }, gameState, setSelectedCell, jest.fn(), jest.fn());
+        expect(cell.classList.contains('selected')).toBe(true);
+      } finally {
+        dom.zenSummaryModal.remove();
+        dom.endZenSessionBtn.remove();
+      }
+    });
+
+    test('going home or returning to the menu while waiting drops the pending zen end', () => {
+      startZenMode();
+      gameState.isResolving = true;
+      endZenSession();
+      expect(gameState.zenEndPending).toBe(true);
+      expect(dom.zenSummaryModal.classList.contains('hidden')).toBe(true);
+
+      goHome();
+      expect(gameState.zenEndPending).toBe(false);
+      expect(gameState.mode).toBe('levels');
+      expect(dom.zenSummaryModal.classList.contains('hidden')).toBe(true);
+
+      startZenMode();
+      expect(gameState.zenEndPending).toBe(false);
+      expect(gameState.timerActive).toBe(true);
+
+      gameState.isResolving = true;
+      endZenSession();
+      expect(gameState.zenEndPending).toBe(true);
+
+      showMenu();
+      expect(gameState.zenEndPending).toBe(false);
     });
 
     test('ending the zen session and going home invalidate the session so an in-flight swap aborts', () => {
