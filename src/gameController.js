@@ -183,6 +183,7 @@ export function showMenu({ moveFocus = true } = {}) {
   if (gameState.isTransitioning) {gameState.timerActive = false;}
   cancelLevelTransition();
   gameState.zenEndPending = false;
+  otherTabChangePending = false;
   updateScoreDisplay(dom.scoreDisplay, gameState.score, { animate: false, announceResult: false });
   dom.container?.classList.remove('game-active');
   dom.container?.classList.add('home-active');
@@ -360,6 +361,7 @@ export function goHome() {
 ----------------------------------- */
 
 let timerWasActive = false;
+let otherTabChangePending = false;
 
 const OTHER_TAB_SAVED_MESSAGE =
   'Your game was saved in another tab. Which game do you want to keep?';
@@ -399,6 +401,11 @@ export function handleSavedGameChangedElsewhere() {
   if (!inLevel) {
     // Home screen: refresh Continue, Play, Best Score and Highest Level
     showMenu({ moveFocus: false });
+    return;
+  }
+
+  if (document.querySelector('.tutorial-overlay')) {
+    otherTabChangePending = true;
     return;
   }
 
@@ -654,9 +661,20 @@ function renderTutorialHud(config) {
   );
 }
 
+function startFirstLevel() {
+  startLevel(1, 'screen');
+  if (otherTabChangePending) {
+    otherTabChangePending = false;
+    handleSavedGameChangedElsewhere();
+    return;
+  }
+  focusLevelScreen();
+}
+
 export function startGame() {
   if (gameState.isTransitioning) {return false;}
   hideGameOver();
+  otherTabChangePending = false;
 
   resetGame();
   const cleared = clearProgressOrReport(); // Clear any saved progress when starting new game
@@ -665,10 +683,6 @@ export function startGame() {
   updateLivesDisplay(dom.livesDisplay, gameState.lives);
 
   const level1Config = getLevelConfig(1);
-  const startFirstLevel = () => {
-    startLevel(1, 'screen');
-    focusLevelScreen();
-  };
 
   // Show tutorial on first game only, if not already completed
   if (!hasTutorialCompleted()) {
@@ -687,6 +701,7 @@ export function startGame() {
 
 export function replayTutorial() {
   if (gameState.isTransitioning) {return;}
+  otherTabChangePending = false;
 
   const hadSavedGame = Boolean(loadGameProgress());
   hideGameOver();
@@ -702,8 +717,7 @@ export function replayTutorial() {
       showMenu();
     } else {
       resetGame();
-      startLevel(1, 'screen');
-      focusLevelScreen();
+      startFirstLevel();
     }
   }, { force: true, timerMode: gameState.timerMode, levelConfig: level1Config });
 }
@@ -711,8 +725,7 @@ export function replayTutorial() {
 export function finishTutorialAndStart() {
   markTutorialCompleted();
   hideTutorialOverlay();
-  startLevel(1, 'screen');
-  focusLevelScreen();
+  startFirstLevel();
 }
 
 /* -----------------------------------
@@ -998,7 +1011,9 @@ export function startLevel(levelNumber, transition = null) {
   } else {
     showElement(dom.timerDisplay);
   }
-  playLevelTransition(transition, startCountdownWhenReady);
+  if (!otherTabChangePending) {
+    playLevelTransition(transition, startCountdownWhenReady);
+  }
 }
 
 function renderLevel(config) {
