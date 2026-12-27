@@ -64,4 +64,37 @@ describe('responsive style rules that make the game fit different screens', () =
     expect(homeRule).toMatch(/env\(\s*safe-area-inset-top/);
     expect(homeRule).toMatch(/env\(\s*safe-area-inset-bottom/);
   });
+
+  test('leaderboard: cells do not break inside words and scores stay on one line', () => {
+    const tableRule = ruleFrom(modalCss, '.leaderboard-table');
+    const cellRule = ruleFrom(modalCss, '.leaderboard-table td');
+    const scoreRule = ruleFrom(modalCss, '.leaderboard-table td:nth-child(2)');
+
+    expect(cellRule).not.toMatch(/overflow-wrap:\s*anywhere/);
+    expect(scoreRule).toMatch(/white-space:\s*nowrap/);
+    expect(tableRule).not.toMatch(/overflow-x:/);
+  });
+
+  test('leaderboard: phone layout shrinks text and side padding at 480px and under', () => {
+    const block = blockFrom(modalCss, '@media (max-width: 480px)');
+    const dialogRule = ruleFrom(block, '#leaderboardModal .modal-content');
+    const tableRule = ruleFrom(block, '.leaderboard-table');
+    const cellRule = ruleFrom(block, '.leaderboard-table td');
+
+    expect(dialogRule).toMatch(/padding-inline:\s*12px/);
+    expect(tableRule).toMatch(/font-size:\s*0\.875rem/);
+    expect(cellRule).toMatch(/padding-inline:\s*3px/);
+  });
+
+  test('leaderboard: table sits in a sideways-scrolling wrapper for larger text', () => {
+    const indexHtml = fs.readFileSync(path.resolve(__dirname, '..', 'index.html'), 'utf8');
+    const doc = new DOMParser().parseFromString(indexHtml, 'text/html');
+    const wrapper = doc.getElementById('leaderboardTable').parentElement;
+    const wrapRule = ruleFrom(modalCss, '.leaderboard-table-wrap');
+
+    expect(wrapper.localName).toBe('div');
+    expect(wrapper.classList.contains('leaderboard-table-wrap')).toBe(true);
+    expect(wrapRule).toMatch(/overflow-x:\s*auto/);
+    expect(wrapRule).toMatch(/max-width:\s*100%/);
+  });
 });
