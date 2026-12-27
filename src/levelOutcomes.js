@@ -285,7 +285,7 @@ export function handleLevelLose(restartContainer, restartBtn, nextLevelBtn) {
         }
 
         if (gameOverLevel) {
-            gameOverLevel.textContent = `You reached level ${level} of ${LEVELS.length}`;
+            gameOverLevel.textContent = `You reached level ${level}`;
         }
         toggleNewBest(gameOverNewBest, isNewBest);
         showLeaderboardRank(gameOverLeaderboardRank, recordFinishedGame(finalScore, level, false));
