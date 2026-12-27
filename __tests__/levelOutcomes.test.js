@@ -712,7 +712,7 @@ describe('levelOutcomes', () => {
 
       handleLevelLose(null, null, null);
 
-      expect(document.getElementById('gameOverLevel').textContent).toBe(`You reached level 5 of ${LEVELS.length}`);
+      expect(document.getElementById('gameOverLevel').textContent).toBe('You reached level 5');
       expect(announced()).toContain('Game over on level 5.');
     });
 
