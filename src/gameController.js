@@ -137,7 +137,7 @@ export function renderLeaderboard() {
     scoreCell.textContent = formatScore(entry.score);
 
     const levelCell = document.createElement('td');
-    levelCell.textContent = entry.level >= LEVELS.length
+    levelCell.textContent = entry.completed === true && entry.level >= LEVELS.length
       ? `All ${LEVELS.length} levels`
       : `Level ${entry.level}`;
 

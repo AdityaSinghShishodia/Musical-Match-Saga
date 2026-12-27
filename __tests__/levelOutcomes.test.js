@@ -1122,7 +1122,8 @@ describe('levelOutcomes', () => {
       expect(board[0]).toEqual(expect.objectContaining({
         score: 1240,
         level: 5,
-        timerMode: 'extra'
+        timerMode: 'extra',
+        completed: false
       }));
       expect(board[0].date).toBeGreaterThanOrEqual(before);
       expect(board[0].date).toBeLessThanOrEqual(Date.now());
@@ -1143,10 +1144,27 @@ describe('levelOutcomes', () => {
       expect(board[0]).toEqual(expect.objectContaining({
         score: 5400,
         level: LEVELS.length,
-        timerMode: 'off'
+        timerMode: 'off',
+        completed: true
       }));
       expect(isHidden('congratsLeaderboardRank')).toBe(false);
       expect(rankLine('congratsLeaderboardRank').textContent).toBe('1st best game!');
+    });
+
+    test('losing the last life on the last level records the game as not completed', () => {
+      gameState.level = LEVELS.length;
+      gameState.lives = 1;
+      gameState.totalScore = 5400;
+
+      handleLevelLose(null, null, null);
+
+      const board = getLeaderboard();
+      expect(board).toHaveLength(1);
+      expect(board[0]).toEqual(expect.objectContaining({
+        score: 5400,
+        level: LEVELS.length,
+        completed: false
+      }));
     });
 
     test('winning a level mid-game adds nothing', () => {

@@ -1667,7 +1667,7 @@ describe('gameController flow', () => {
       document.body.append(dom.leaderboardBtn, dom.leaderboardModal);
       dom.leaderboardModal.append(dom.closeLeaderboard);
       storageMock.getLeaderboard.mockReturnValue([
-        { score: 5400, level: mockLevels.length, date: Date.UTC(2026, 11, 12, 12), timerMode: 'normal' },
+        { score: 5400, level: mockLevels.length, date: Date.UTC(2026, 11, 12, 12), timerMode: 'normal', completed: true },
         { score: 1240, level: 1, date: Date.UTC(2026, 11, 11, 12), timerMode: 'off' }
       ]);
 
@@ -1686,6 +1686,20 @@ describe('gameController flow', () => {
       expect(rows[1].textContent).toContain('No timer');
       expect(dom.leaderboardEmpty.classList.contains('hidden')).toBe(true);
       expect(dom.leaderboardTable.classList.contains('hidden')).toBe(false);
+    });
+
+    test.each([
+      ['not completed', { score: 5400, level: mockLevels.length, date: Date.UTC(2026, 11, 12, 12), timerMode: 'normal', completed: false }],
+      ['missing completed', { score: 5400, level: mockLevels.length, date: Date.UTC(2026, 11, 12, 12), timerMode: 'normal' }]
+    ])('showLeaderboard shows the level number for a last-level entry that is %s', (_label, entry) => {
+      storageMock.getLeaderboard.mockReturnValue([entry]);
+
+      showLeaderboard();
+
+      const rows = dom.leaderboardBody.querySelectorAll('tr');
+      expect(rows).toHaveLength(1);
+      expect(rows[0].textContent).toContain(`Level ${mockLevels.length}`);
+      expect(rows[0].textContent).not.toContain(`All ${mockLevels.length} levels`);
     });
 
     test('showLeaderboard shows the empty message and hides the table when there are no entries', () => {
