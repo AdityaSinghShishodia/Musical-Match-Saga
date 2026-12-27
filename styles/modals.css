@@ -46,6 +46,11 @@
   animation: modalDialogScaleIn var(--modal-fade-duration) ease-out backwards;
 }
 
+.modal h2 {
+  font-size: min(1.5rem, 9vw);
+  overflow-wrap: anywhere;
+}
+
 @keyframes modalOverlayFadeIn {
   from {
     opacity: 0;

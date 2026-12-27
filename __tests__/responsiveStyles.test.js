@@ -68,6 +68,12 @@ describe('responsive style rules that make the game fit different screens', () =
     expect(modalRule).toMatch(/overflow-y:\s*auto/);
   });
 
+  test('dialogs: .modal h2 caps font size and can break long titles', () => {
+    const titleRule = ruleFrom(modalCss, '.modal h2');
+    expect(titleRule).toMatch(/overflow-wrap:\s*anywhere/);
+    expect(titleRule).toMatch(/font-size:\s*min\(1\.5rem,\s*9vw\)/);
+  });
+
   test('dialogs: .modal-content and #keepGoingModal .modal-content cap width in pixels as well as 100%', () => {
     for (const selector of ['.modal-content', '#keepGoingModal .modal-content']) {
       const maxWidth = ruleFrom(modalCss, selector).match(/max-width:\s*([^;]+);/);
