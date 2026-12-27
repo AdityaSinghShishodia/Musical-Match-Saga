@@ -20,10 +20,10 @@ import {
 } from './board.js';
 import { BOARD_SIZE, SYMBOLS, INITIAL_LIVES, TIMER_MODES, DEFAULT_TIMER_MODE, TIMER_MODE_GENEROSITY } from './constants.js';
 import { gameState, isZenMode, invalidateGameSession, setSelectedCell, resetGameState, resetZenState } from './gameState.js';
-import { handleLevelLose, restoreBestScoreAtStart } from './levelOutcomes.js';
+import { handleLevelWin, handleLevelLose, restoreBestScoreAtStart } from './levelOutcomes.js';
 import { setGameBoardRef, boardEventHandlers } from './boardEventHandlers.js';
 import { startTimer, stopTimer, pauseTimerForModal } from './timer.js';
-import { showKeepGoingModal } from './boardController.js';
+import { showKeepGoingModal, checkWinCondition } from './boardController.js';
 import { wireUpCellEvents } from './events.js';
 import { showElement, hideElement, announce, formatScore } from './utils.js';
 import { reportSaveFailureOnce, showNotice, clearProgressOrReport } from './saveFailureNotice.js';
@@ -870,6 +870,21 @@ function continueSavedGame() {
     return;
   }
 
+  // Load objectives structure from config first
+  loadObjectives(config);
+  
+  // Merge normalized saved objective progress over the config defaults.
+  Object.assign(gameState.objectivesLeft, savedProgress.objectivesLeft || {});
+
+  // A move is saved shortly before its win is recorded. If the game was closed
+  // in between, record the win now, before the checks for a lost level.
+  if (checkWinCondition(config)) {
+    restoreBoardState(boardState);
+    renderLevel(config);
+    handleLevelWin();
+    return true;
+  }
+
   // Older versions saved the final move before recording the loss. Restart
   // these saves and persist the repair so subsequent reloads stay playable,
   // but only if the keep-going offer was already handled (keepGoingUsed).
@@ -879,12 +894,6 @@ function continueSavedGame() {
     if (!saveLevelStart(gameState.level, gameState.lives, gameState.totalScore, gameState.timerMode, { keepGoingUsed: gameState.keepGoingUsed, bestScoreAtStart: savedProgress.bestScoreAtStart })) {reportSaveFailureOnce();}
     return;
   }
-  
-  // Load objectives structure from config first
-  loadObjectives(config);
-  
-  // Merge normalized saved objective progress over the config defaults.
-  Object.assign(gameState.objectivesLeft, savedProgress.objectivesLeft || {});
   
   // Restore board state
   restoreBoardState(boardState);

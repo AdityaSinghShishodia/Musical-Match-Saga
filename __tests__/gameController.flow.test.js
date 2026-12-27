@@ -32,6 +32,7 @@ jest.mock('../src/storage.js', () => ({
   getLeaderboard: jest.fn(() => []),
   addLeaderboardEntry: jest.fn(() => ({ rank: 1, saved: true })),
   getUnlockedAchievements: jest.fn(() => []),
+  saveUnlockedAchievements: jest.fn(() => true),
   canSave: jest.fn(() => true),
   hasTutorialCompleted: jest.fn(() => true),
   markTutorialCompleted: jest.fn(),
@@ -105,7 +106,7 @@ import { LEVELS as mockLevels } from '../src/levels.js';
 import { gameState, setSelectedCell } from '../src/gameState.js';
 import { handleCellActivate } from '../src/interaction.js';
 import { resetSaveFailureNotice } from '../src/saveFailureNotice.js';
-import { INITIAL_LIVES, BOARD_SIZE, SYMBOLS, TIMER_MODES } from '../src/constants.js';
+import { INITIAL_LIVES, BOARD_SIZE, SYMBOLS, TIMER_MODES, MOVE_BONUS, TIME_BONUS } from '../src/constants.js';
 import * as dom from '../src/domElements.js';
 import { hideTutorialOverlay } from '../src/tutorial.js';
 import {
@@ -886,6 +887,99 @@ describe('gameController flow', () => {
     chooseKeepGoing();
     expect(gameState.timer).toBe(20);
     expect(levelOutcomesMock.handleLevelLose).not.toHaveBeenCalled();
+  });
+
+  describe('continueGame when every objective is done', () => {
+    // Closed just after the winning move: it was saved, but its win was not.
+    const wonSave = (overrides = {}) => ({
+      level: 1,
+      lives: 2,
+      score: 40,
+      totalScore: 100,
+      movesLeft: 5,
+      timer: 20,
+      objectivesLeft: { alpha: 0 },
+      boardState: validBoard(),
+      ...overrides,
+    });
+    const isOpen = (dialog) => !dialog.classList.contains('hidden');
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+      const actual = jest.requireActual('../src/levelOutcomes.js');
+      levelOutcomesMock.handleLevelWin.mockImplementation(actual.handleLevelWin);
+      levelOutcomesMock.handleLevelLose.mockImplementation(actual.handleLevelLose);
+      storageMock.saveHighScore.mockReturnValue({ saved: true });
+      storageMock.saveHighestLevel.mockReturnValue({ saved: true });
+      storageMock.clearGameProgress.mockReturnValue(true);
+      document.body.append(dom.levelDisplay);
+    });
+
+    afterEach(() => {
+      jest.clearAllTimers();
+      jest.useRealTimers();
+      levelOutcomesMock.handleLevelWin.mockReset();
+      levelOutcomesMock.handleLevelLose.mockReset();
+      storageMock.saveHighScore.mockReset();
+      storageMock.saveHighestLevel.mockReset();
+      storageMock.clearGameProgress.mockReset();
+      storageMock.loadGameProgress.mockReturnValue(null);
+      jest.requireActual('../src/levelOutcomes.js').resetFinishedGameRecorded();
+      jest.requireActual('../src/achievements.js').resetAchievementsProgress();
+      dom.levelDisplay.remove();
+      document.querySelectorAll('.win-celebration, #achievementToasts').forEach((node) => node.remove());
+    });
+
+    test.each([
+      ['with moves left', {}],
+      ['on the last move', { movesLeft: 0, keepGoingUsed: false }],
+      ['on the last move after Keep Going', { movesLeft: 0, keepGoingUsed: true }],
+      ['with the clock at 0', { timer: 0 }],
+      // Extra time gives twice as long, so this second rounds down to 0 on Normal.
+      ['with less than a second left', { timer: 1, timerMode: 'extra' }, 0],
+    ])('counts a win %s', (_name, overrides, secondsLeft = overrides.timer ?? 20) => {
+      const save = wonSave(overrides);
+      const bonus = save.movesLeft * MOVE_BONUS + secondsLeft * TIME_BONUS;
+      storageMock.loadGameProgress.mockReturnValue(save);
+
+      continueGame();
+
+      expect(isOpen(dom.nextLevelModal)).toBe(true);
+      expect(isOpen(dom.keepGoingModal)).toBe(false);
+      expect(isOpen(dom.restartLevelModal)).toBe(false);
+      expect(gameState.lives).toBe(2);
+      expect(gameState.score).toBe(40 + bonus);
+      expect(storageMock.saveLevelStart.mock.calls).toEqual([[2, 2, 100 + bonus, 'normal', expect.any(Object)]]);
+      expect(timerMock.startTimer).not.toHaveBeenCalled();
+      // The focus stays out of the level behind the dialog.
+      expect(document.activeElement).not.toBe(dom.levelDisplay);
+    });
+
+    test('shows Congratulations on the last level', () => {
+      storageMock.loadGameProgress.mockReturnValue(
+        wonSave({ level: mockLevels.length, objectivesLeft: { beta: 0 } })
+      );
+
+      continueGame();
+
+      expect(isOpen(dom.congratsModal)).toBe(true);
+      expect(isOpen(dom.nextLevelModal)).toBe(false);
+      expect(storageMock.clearGameProgress).toHaveBeenCalledTimes(1);
+      expect(storageMock.saveLevelStart).not.toHaveBeenCalled();
+    });
+
+    test('continues as usual with one objective left', () => {
+      storageMock.loadGameProgress.mockReturnValue(wonSave({ objectivesLeft: { alpha: 1 } }));
+
+      continueGame();
+
+      expect(levelOutcomesMock.handleLevelWin).not.toHaveBeenCalled();
+      expect(isOpen(dom.nextLevelModal)).toBe(false);
+      expect(gameState.objectivesLeft.alpha).toBe(1);
+      expect(gameState.movesLeft).toBe(5);
+      expect(timerMock.startTimer).toHaveBeenCalledTimes(1);
+      expect(document.activeElement).toBe(dom.levelDisplay);
+    });
   });
 
   test.each([
