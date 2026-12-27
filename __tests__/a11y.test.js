@@ -136,7 +136,9 @@ describe('accessibility checks with axe', () => {
 
   test('the Leaderboard dialog opens from its button, is readable, and returns focus', async () => {
     localStorage.setItem('musicalMatchSaga.leaderboard', JSON.stringify([
-      { score: 5400, level: 20, date: Date.UTC(2026, 11, 12, 12), timerMode: 'normal' },
+      { score: 5400, level: 20, date: Date.UTC(2026, 11, 12, 12), timerMode: 'normal', completed: true },
+      { score: 3200, level: 20, date: Date.UTC(2026, 11, 12, 11), timerMode: 'normal', completed: false },
+      { score: 2100, level: 20, date: Date.UTC(2026, 11, 12, 10), timerMode: 'normal' },
       { score: 1240, level: 5, date: Date.UTC(2026, 11, 11, 12), timerMode: 'extra' }
     ]));
 
@@ -150,12 +152,18 @@ describe('accessibility checks with axe', () => {
     expect(document.activeElement).toBe(document.getElementById('closeLeaderboard'));
 
     const rows = document.querySelectorAll('#leaderboardBody tr');
-    expect(rows).toHaveLength(2);
+    expect(rows).toHaveLength(4);
     expect(rows[0].textContent).toContain('5,400');
     expect(rows[0].textContent).toContain('All 20 levels');
     expect(rows[0].textContent).toContain('Normal');
-    expect(rows[1].textContent).toContain('Level 5');
-    expect(rows[1].textContent).toContain('Extra time (x2)');
+    expect(rows[1].textContent).toContain('3,200');
+    expect(rows[1].textContent).toContain('Level 20');
+    expect(rows[1].textContent).not.toContain('All 20 levels');
+    expect(rows[2].textContent).toContain('2,100');
+    expect(rows[2].textContent).toContain('Level 20');
+    expect(rows[2].textContent).not.toContain('All 20 levels');
+    expect(rows[3].textContent).toContain('Level 5');
+    expect(rows[3].textContent).toContain('Extra time (x2)');
     expect(document.getElementById('leaderboardEmpty').classList.contains('hidden')).toBe(true);
     expect(document.querySelector('#leaderboardTable thead th').textContent).toBe('Rank');
 

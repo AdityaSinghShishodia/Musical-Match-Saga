@@ -78,7 +78,7 @@ function ordinal(rank) {
     }
 }
 
-function recordFinishedGame(score, level) {
+function recordFinishedGame(score, level, completed) {
     if (finishedGameRecorded) { return null; }
     finishedGameRecorded = true;
     // Level starts and Continues track the most generous mode actually played.
@@ -87,7 +87,8 @@ function recordFinishedGame(score, level) {
         score,
         level,
         date: Date.now(),
-        timerMode
+        timerMode,
+        completed
     });
     if (!saved) { reportSaveFailureOnce(); }
     return rank;
@@ -208,7 +209,7 @@ export function handleLevelWin() {
             congratsFinalScore.textContent = `Total Score: ${formatScore(finalScore)}`;
         }
         toggleNewBest(congratsNewBest, isNewBest);
-        showLeaderboardRank(congratsLeaderboardRank, recordFinishedGame(finalScore, LEVELS.length));
+        showLeaderboardRank(congratsLeaderboardRank, recordFinishedGame(finalScore, LEVELS.length, true));
         if (congratsModal) { congratsModal.classList.remove('hidden'); }
         launchWinCelebration(true);
         announce(isNewBest
@@ -287,7 +288,7 @@ export function handleLevelLose(restartContainer, restartBtn, nextLevelBtn) {
             gameOverLevel.textContent = `You reached level ${level} of ${LEVELS.length}`;
         }
         toggleNewBest(gameOverNewBest, isNewBest);
-        showLeaderboardRank(gameOverLeaderboardRank, recordFinishedGame(finalScore, level));
+        showLeaderboardRank(gameOverLeaderboardRank, recordFinishedGame(finalScore, level, false));
         if (gameOverModal) {
             gameOverModal.classList.remove('hidden');
         }
