@@ -804,6 +804,80 @@ describe('trySwap', () => {
     });
   });
 
+  describe('leaving during a move', () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    function queueMatch(count) {
+      levelsMock.getLevelConfig.mockReturnValue({
+        objectives: [{ symbol: '🎻', label: 'violin', count }],
+      });
+      const group = [sourceCell, targetCell, makeCell('🎻')];
+      boardMock.findMatches
+        .mockReturnValueOnce([group])
+        .mockReturnValueOnce([group])
+        .mockReturnValueOnce([]);
+    }
+
+    test('stops after the tiles clear with no drop, score, save, win or loss', async () => {
+      queueMatch(1);
+      const move = trySwap(sourceCell, targetCell);
+      await jest.advanceTimersByTimeAsync(SWAP_DURATION_MS + MATCH_CLEAR_DURATION_MS / 2);
+      invalidateGameSession();
+      await jest.advanceTimersByTimeAsync(1000);
+      await move;
+
+      expect(boardMock.dropAndRefill).not.toHaveBeenCalled();
+      expect(gameState.score).toBe(0);
+      expect(gameState.totalScore).toBe(0);
+      expect(autoSaveProgress).not.toHaveBeenCalled();
+      expect(levelOutcomesMock.handleLevelWin).not.toHaveBeenCalled();
+      expect(levelOutcomesMock.handleLevelLose).not.toHaveBeenCalled();
+      expect(gameState.isResolving).toBe(false);
+    });
+
+    test('stops after the tiles drop with no score, save, win or loss', async () => {
+      queueMatch(1);
+      const move = trySwap(sourceCell, targetCell);
+      await jest.advanceTimersByTimeAsync(SWAP_DURATION_MS + MATCH_CLEAR_DURATION_MS + TILE_DROP_DURATION_MS / 2);
+      invalidateGameSession();
+      await jest.advanceTimersByTimeAsync(1000);
+      await move;
+
+      expect(wireUpCellEvents).not.toHaveBeenCalled();
+      expect(gameState.score).toBe(0);
+      expect(gameState.totalScore).toBe(0);
+      expect(autoSaveProgress).not.toHaveBeenCalled();
+      expect(levelOutcomesMock.handleLevelWin).not.toHaveBeenCalled();
+      expect(levelOutcomesMock.handleLevelLose).not.toHaveBeenCalled();
+      expect(gameState.isResolving).toBe(false);
+    });
+
+    test('stops before the win dialog with no win or loss afterwards', async () => {
+      queueMatch(1);
+      const move = trySwap(sourceCell, targetCell);
+      await jest.advanceTimersByTimeAsync(SWAP_DURATION_MS + MATCH_CLEAR_DURATION_MS + TILE_DROP_DURATION_MS + 100);
+      const scoreWhenLeft = gameState.score;
+      const totalScoreWhenLeft = gameState.totalScore;
+      const savesWhenLeft = autoSaveProgress.mock.calls.length;
+      invalidateGameSession();
+      await jest.advanceTimersByTimeAsync(1000);
+      await move;
+
+      expect(gameState.score).toBe(scoreWhenLeft);
+      expect(gameState.totalScore).toBe(totalScoreWhenLeft);
+      expect(autoSaveProgress).toHaveBeenCalledTimes(savesWhenLeft);
+      expect(levelOutcomesMock.handleLevelWin).not.toHaveBeenCalled();
+      expect(levelOutcomesMock.handleLevelLose).not.toHaveBeenCalled();
+      expect(gameState.isResolving).toBe(false);
+    });
+  });
+
   describe('keep-going offer (one-time extra moves)', () => {
     beforeEach(() => {
       document.querySelectorAll('#keepGoingModal').forEach(modal => modal.remove());

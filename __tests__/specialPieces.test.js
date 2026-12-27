@@ -209,6 +209,64 @@ describe('special pieces integration', () => {
     expect(gameState.score).toBe(40);
   });
 
+  test('a 4-match and a 5-match meeting on the same tile create a clear-all when the 4-match is found first', async () => {
+    // Horizontal 4-match at row 3 cols 2..5 and vertical 5-match at col 2 rows 1..5 meet at (3, 2).
+    setCell(gameBoard, 3, 1, '🎻');
+    setCell(gameBoard, 3, 2, '🎷');
+    setCell(gameBoard, 3, 3, '🎻');
+    setCell(gameBoard, 3, 4, '🎻');
+    setCell(gameBoard, 3, 5, '🎻');
+    setCell(gameBoard, 1, 2, '🎻');
+    setCell(gameBoard, 2, 2, '🎻');
+    setCell(gameBoard, 4, 2, '🎻');
+    setCell(gameBoard, 5, 2, '🎻');
+    // Prevent accidental cascade matches with the deterministic refill symbols in col 2.
+    setCell(gameBoard, 1, 3, '🎹');
+    setCell(gameBoard, 2, 3, '🎹');
+
+    await trySwap(cellAt(gameBoard, 3, 1), cellAt(gameBoard, 3, 2));
+
+    const allSpecials = Array.from(gameBoard.children).filter(c => board.getTileData(c).special !== null);
+    expect(allSpecials).toHaveLength(1);
+    // (4, 2) and (5, 2) cleared below (3, 2), so the clear-all drops 2 rows to (5, 2).
+    expect(board.getTileData(cellAt(gameBoard, 5, 2))).toEqual({
+      symbol: '🎻',
+      special: SPECIAL_TYPES.COLOR_BOMB,
+    });
+    expect(gameState.objectivesLeft.violin).toBe(13);
+    // 20 (4-match) + 40 (5-match) + 20 (2 simultaneous matches)
+    expect(gameState.score).toBe(80);
+  });
+
+  test('a 4-match and a 5-match meeting on the same tile keep the clear-all when the 5-match is found first', async () => {
+    // Horizontal 5-match at row 3 cols 2..6 and vertical 4-match at col 2 rows 1..4 meet at (3, 2).
+    setCell(gameBoard, 3, 1, '🎻');
+    setCell(gameBoard, 3, 2, '🎷');
+    setCell(gameBoard, 3, 3, '🎻');
+    setCell(gameBoard, 3, 4, '🎻');
+    setCell(gameBoard, 3, 5, '🎻');
+    setCell(gameBoard, 3, 6, '🎻');
+    setCell(gameBoard, 1, 2, '🎻');
+    setCell(gameBoard, 2, 2, '🎻');
+    setCell(gameBoard, 4, 2, '🎻');
+    // Prevent accidental cascade matches with the deterministic refill symbols in col 2.
+    setCell(gameBoard, 1, 3, '🎹');
+    setCell(gameBoard, 2, 3, '🎹');
+
+    await trySwap(cellAt(gameBoard, 3, 1), cellAt(gameBoard, 3, 2));
+
+    const allSpecials = Array.from(gameBoard.children).filter(c => board.getTileData(c).special !== null);
+    expect(allSpecials).toHaveLength(1);
+    // Only (4, 2) cleared below (3, 2), so the clear-all drops 1 row to (4, 2).
+    expect(board.getTileData(cellAt(gameBoard, 4, 2))).toEqual({
+      symbol: '🎻',
+      special: SPECIAL_TYPES.COLOR_BOMB,
+    });
+    expect(gameState.objectivesLeft.violin).toBe(13);
+    // 40 (5-match) + 20 (4-match) + 20 (2 simultaneous matches)
+    expect(gameState.score).toBe(80);
+  });
+
   test('matching a row-clear piece clears the whole row, counts objectives, and awards bonus', async () => {
     // Row 5 has a row-clear 🎻 at (5,0), 🎻 at (5,1), 🥁 at (5,2), and extra 🎻 at (5,5) & (5,6)
     setCell(gameBoard, 5, 0, '🎻', SPECIAL_TYPES.ROW_CLEAR);
@@ -259,6 +317,24 @@ describe('special pieces integration', () => {
     expect(gameState.movesLeft).toBe(9);
     // Color bomb + 5 violins = 6 cleared tiles
     expect(gameState.score).toBe(SPECIAL_BONUS[SPECIAL_TYPES.COLOR_BOMB] + 6 * SPECIAL_TILE_BONUS);
+  });
+
+  test('swapping an instrument onto a clear-all piece clears the same tiles and gives the same score', async () => {
+    setCell(gameBoard, 0, 0, '🎻');
+    setCell(gameBoard, 1, 5, '🎻');
+    setCell(gameBoard, 3, 4, '🎻');
+    setCell(gameBoard, 4, 1, '🎻');
+    setCell(gameBoard, 6, 6, '🎻');
+    setCell(gameBoard, 3, 3, '🥁', SPECIAL_TYPES.COLOR_BOMB);
+
+    await trySwap(cellAt(gameBoard, 3, 4), cellAt(gameBoard, 3, 3));
+
+    expect(gameState.objectivesLeft.violin).toBe(15);
+    expect(gameState.movesLeft).toBe(9);
+    expect(gameState.score).toBe(SPECIAL_BONUS[SPECIAL_TYPES.COLOR_BOMB] + 6 * SPECIAL_TILE_BONUS);
+    const cells = Array.from(gameBoard.querySelectorAll('.cell'));
+    expect(cells.filter(c => board.getTileData(c).symbol === '🎻')).toHaveLength(0);
+    expect(cells.filter(c => board.getTileData(c).special === SPECIAL_TYPES.COLOR_BOMB)).toHaveLength(0);
   });
 
   test('swapping two special pieces triggers a combined blast and chains hit specials', async () => {
