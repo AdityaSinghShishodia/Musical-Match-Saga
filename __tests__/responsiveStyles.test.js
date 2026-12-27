@@ -123,4 +123,13 @@ describe('responsive style rules that make the game fit different screens', () =
     expect(wrapRule).toMatch(/overflow-x:\s*auto/);
     expect(wrapRule).toMatch(/max-width:\s*100%/);
   });
+
+  test('top bar: .top-bar-custom wraps and #livesDisplay does not shrink below its text', () => {
+    const topBarRule = ruleFrom(gameCss, '.top-bar-custom');
+    const livesRule = ruleFrom(gameCss, '#livesDisplay');
+
+    expect(topBarRule).toMatch(/flex-wrap:\s*wrap;/);
+    expect(livesRule).toMatch(/flex-shrink:\s*0;/);
+    expect(gameCss.match(/^#livesDisplay\s*\{/gm)).toHaveLength(1);
+  });
 });
