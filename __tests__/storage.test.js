@@ -726,6 +726,7 @@ describe('storage.js', () => {
       level: 3,
       date: 1733000000000,
       timerMode: 'normal',
+      completed: false,
       ...overrides
     });
 
@@ -785,6 +786,24 @@ describe('storage.js', () => {
     test('keeps only the checked fields of an added entry', () => {
       addLeaderboardEntry(entry({ player: 'sam', extra: true }));
       expect(getLeaderboard()).toEqual([entry()]);
+    });
+
+    test('keeps completed true when saving and reading a finished game', () => {
+      addLeaderboardEntry(entry({ level: LEVELS.length, completed: true }));
+      expect(getLeaderboard()).toEqual([entry({ level: LEVELS.length, completed: true })]);
+    });
+
+    test('loads an older entry without completed as not completed', () => {
+      const legacyEntry = { score: 5400, level: LEVELS.length, date: 1733000000000, timerMode: 'normal' };
+      localStorage.setItem(LEADERBOARD_KEY, JSON.stringify([legacyEntry]));
+      expect(getLeaderboard()).toEqual([{ ...legacyEntry, completed: false }]);
+    });
+
+    test.each([false, 'true', 1, null, {}])('treats completed value %p as not completed', (completed) => {
+      localStorage.setItem(LEADERBOARD_KEY, JSON.stringify([
+        entry({ level: LEVELS.length, completed })
+      ]));
+      expect(getLeaderboard()).toEqual([entry({ level: LEVELS.length, completed: false })]);
     });
 
     test('sorts and trims a stored list, skipping bad entries', () => {

@@ -5,6 +5,8 @@
 
 :root {
   --board-max-width: 420px;
+  /* 208px is seven 24px tiles plus the gaps, padding and border. */
+  --board-min-size: 208px;
   --board-gap: 4px;
   --board-padding: 6px;
   --board-bg: #d8cef2;
@@ -23,6 +25,13 @@
   --special-spawn-duration: 240ms;
 }
 
+/* Phones: 28px tiles at the smallest, as they are tapped with a finger. */
+@media (max-width: 480px) {
+  :root {
+    --board-min-size: 236px;
+  }
+}
+
 /* =========================
    GAME BOARD & CELLS
    ========================= */
@@ -39,16 +48,20 @@
   padding: 0;
 }
 
+/* The board takes the space left under the stats. The minimum height stops
+   larger text from squeezing it: the screen scrolls instead. */
 #game-board-wrapper {
+  --board-space-top: clamp(8px, 2dvh, 30px);
+  --board-space-bottom: clamp(8px, 2dvh, 25px);
   background-color: transparent;
   flex: 1;
-  min-height: 0;
+  min-height: calc(var(--board-min-size) + var(--board-space-top) + var(--board-space-bottom));
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
   container-type: size;
-  padding: clamp(8px, 2dvh, 30px) 16px clamp(8px, 2dvh, 25px);
+  padding: var(--board-space-top) 16px var(--board-space-bottom);
   box-sizing: border-box;
   overflow: hidden;
 }
@@ -87,7 +100,7 @@
            max(0px, env(safe-area-inset-left));
   box-sizing: border-box;
   gap: 0;
-  overflow: hidden;
+  overflow: hidden auto;
   background: linear-gradient(180deg, #f6f6fa 0%, #ede0ff 60%, #e8deff 100%);
 }
 
@@ -1048,6 +1061,7 @@ body:has(.container.game-active) .site-footer {
     flex: 1;
     width: auto;
     min-width: 0;
+    min-height: 0;
     padding: 8px;
   }
 

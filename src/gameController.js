@@ -137,7 +137,7 @@ export function renderLeaderboard() {
     scoreCell.textContent = formatScore(entry.score);
 
     const levelCell = document.createElement('td');
-    levelCell.textContent = entry.level >= LEVELS.length
+    levelCell.textContent = entry.completed === true && entry.level >= LEVELS.length
       ? `All ${LEVELS.length} levels`
       : `Level ${entry.level}`;
 
@@ -182,6 +182,7 @@ export function hideLeaderboard() {
 export function showMenu({ moveFocus = true } = {}) {
   if (gameState.isTransitioning) {gameState.timerActive = false;}
   cancelLevelTransition();
+  gameState.zenEndPending = false;
   updateScoreDisplay(dom.scoreDisplay, gameState.score, { animate: false, announceResult: false });
   dom.container?.classList.remove('game-active');
   dom.container?.classList.add('home-active');
@@ -634,7 +635,7 @@ function renderTutorialHud(config) {
   });
 
   if (dom.levelDisplay) {
-    dom.levelDisplay.textContent = 'Level 1 of ' + LEVELS.length;
+    dom.levelDisplay.textContent = 'Level 1';
   }
   updateTimerDisplay(dom.timerDisplay, previewTimer);
   if (timerMode === 'off') {
@@ -751,10 +752,13 @@ export function startZenMode() {
 // Nothing is saved and no level outcome is recorded.
 export function endZenSession() {
   if (!isZenMode()) {return;}
-  // A swap may still be resolving (animation awaits). Invalidate its
-  // session now, before snapshotting the summary, so when that promise
-  // resumes it aborts instead of treating the result as a level move
-  // (auto-save / win check) once the player heads Home from the summary.
+  if (gameState.isResolving) {
+    if (!gameState.zenEndPending) {
+      gameState.zenEndPending = true;
+      gameState.timerActive = false;
+    }
+    return;
+  }
   invalidateGameSession();
   gameState.timerActive = false;
   stopTimer(gameState);
@@ -998,7 +1002,7 @@ export function startLevel(levelNumber, transition = null) {
 }
 
 function renderLevel(config) {
-  dom.levelDisplay.textContent = 'Level ' + gameState.level + ' of ' + LEVELS.length;
+  dom.levelDisplay.textContent = 'Level ' + gameState.level;
 
   updateTimerDisplay(dom.timerDisplay, gameState.timer);
   updateMovesDisplay(dom.movesDisplay, gameState.movesLeft);

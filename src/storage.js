@@ -405,14 +405,21 @@ function readAchievementsStore() {
 // A usable leaderboard entry has a whole-number score of 0 or more, a level
 // from 1 to the last level, a timestamp, and a known timer mode. Anything
 // else is skipped when reading, rather than failing the whole list. Like
-// cleanHighScore(), only the checked fields are kept.
+// cleanHighScore(), only the checked fields are kept. Entries saved before
+// games recorded whether they were completed count as not completed.
 function cleanLeaderboardEntry(entry) {
   if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {return null;}
   if (!Number.isInteger(entry.score) || entry.score < 0) {return null;}
   if (!isWholeNumberInRange(entry.level, 1, LEVELS.length)) {return null;}
   if (!isNumberAtLeastZero(entry.date)) {return null;}
   if (!Object.prototype.hasOwnProperty.call(TIMER_MODES, entry.timerMode)) {return null;}
-  return { score: entry.score, level: entry.level, date: entry.date, timerMode: entry.timerMode };
+  return {
+    score: entry.score,
+    level: entry.level,
+    date: entry.date,
+    timerMode: entry.timerMode,
+    completed: entry.completed === true
+  };
 }
 
 // Highest score first; for equal scores the most recent game comes first.

@@ -102,7 +102,8 @@ import * as boardMock from '../src/board.js';
 import * as timerMock from '../src/timer.js';
 import * as levelOutcomesMock from '../src/levelOutcomes.js';
 import { LEVELS as mockLevels } from '../src/levels.js';
-import { gameState } from '../src/gameState.js';
+import { gameState, setSelectedCell } from '../src/gameState.js';
+import { handleCellActivate } from '../src/interaction.js';
 import { resetSaveFailureNotice } from '../src/saveFailureNotice.js';
 import { INITIAL_LIVES, BOARD_SIZE, SYMBOLS, TIMER_MODES } from '../src/constants.js';
 import * as dom from '../src/domElements.js';
@@ -219,6 +220,7 @@ describe('gameController flow', () => {
       score: 0,
       totalScore: 0,
       isResolving: false,
+      zenEndPending: false,
       level: 1,
       levelComplete: false,
       levelEndSave: null,
@@ -269,7 +271,7 @@ describe('gameController flow', () => {
     expect(gameState.timerActive).toBe(true);
     expect(gameState.score).toBe(0);
     expect(gameState.objectivesLeft.alpha).toBe(2);
-    expect(dom.levelDisplay.textContent).toBe('Level 1 of 2');
+    expect(dom.levelDisplay.textContent).toBe('Level 1');
     expect(boardMock.generateGameBoard).toHaveBeenCalled();
     expect(timerMock.startTimer).toHaveBeenCalled();
   });
@@ -436,7 +438,7 @@ describe('gameController flow', () => {
       let textAtFocus;
       dom.levelDisplay.addEventListener('focus', () => { textAtFocus = dom.levelDisplay.textContent; });
       startGame();
-      expect(textAtFocus).toBe('Level 1 of 2');
+      expect(textAtFocus).toBe('Level 1');
     });
 
     test('continueGame focuses the level heading', () => {
@@ -1567,6 +1569,85 @@ describe('gameController flow', () => {
       expect(dom.zenSummaryModal.classList.contains('hidden')).toBe(true);
     });
 
+    test('endZenSession while resolving waits, ignores a second press, and blocks taps until the summary closes', async () => {
+      startZenMode();
+      const cell = document.createElement('div');
+      cell.classList.add('cell');
+      dom.zenSummaryModal.append(
+        dom.zenSummaryScore, dom.zenSummaryMatches, dom.zenSummaryLongestCombo,
+        dom.zenSummaryContinueBtn, dom.zenSummaryHomeBtn,
+      );
+      document.body.append(dom.zenSummaryModal, dom.endZenSessionBtn);
+      try {
+        const zenSessionId = gameState.sessionId;
+        gameState.isResolving = true;
+        gameState.score = 10;
+        gameState.matchCount = 1;
+
+        endZenSession();
+        expect(dom.zenSummaryModal.classList.contains('hidden')).toBe(true);
+        expect(gameState.sessionId).toBe(zenSessionId);
+        expect(gameState.timerActive).toBe(false);
+        expect(gameState.zenEndPending).toBe(true);
+
+        endZenSession();
+        expect(dom.zenSummaryModal.classList.contains('hidden')).toBe(true);
+        expect(gameState.sessionId).toBe(zenSessionId);
+
+        await handleCellActivate({ currentTarget: cell }, gameState, setSelectedCell, jest.fn(), jest.fn());
+        expect(cell.classList.contains('selected')).toBe(false);
+        expect(gameState.selectedCell).toBeNull();
+
+        gameState.score = 20;
+        gameState.matchCount = 2;
+        gameState.longestCombo = 2;
+        gameState.isResolving = false;
+        endZenSession();
+
+        expect(dom.zenSummaryModal.classList.contains('hidden')).toBe(false);
+        expect(dom.zenSummaryScore.textContent).toBe('Score: 20');
+        expect(dom.zenSummaryMatches.textContent).toBe('Matches: 2');
+        expect(dom.zenSummaryLongestCombo.textContent).toBe('Longest combo: 2');
+        expect(gameState.sessionId).toBe(zenSessionId + 1);
+        expect(gameState.zenEndPending).toBe(false);
+
+        await handleCellActivate({ currentTarget: cell }, gameState, setSelectedCell, jest.fn(), jest.fn());
+        expect(cell.classList.contains('selected')).toBe(false);
+        expect(gameState.selectedCell).toBeNull();
+
+        hideZenSummary();
+        await handleCellActivate({ currentTarget: cell }, gameState, setSelectedCell, jest.fn(), jest.fn());
+        expect(cell.classList.contains('selected')).toBe(true);
+      } finally {
+        dom.zenSummaryModal.remove();
+        dom.endZenSessionBtn.remove();
+      }
+    });
+
+    test('going home or returning to the menu while waiting drops the pending zen end', () => {
+      startZenMode();
+      gameState.isResolving = true;
+      endZenSession();
+      expect(gameState.zenEndPending).toBe(true);
+      expect(dom.zenSummaryModal.classList.contains('hidden')).toBe(true);
+
+      goHome();
+      expect(gameState.zenEndPending).toBe(false);
+      expect(gameState.mode).toBe('levels');
+      expect(dom.zenSummaryModal.classList.contains('hidden')).toBe(true);
+
+      startZenMode();
+      expect(gameState.zenEndPending).toBe(false);
+      expect(gameState.timerActive).toBe(true);
+
+      gameState.isResolving = true;
+      endZenSession();
+      expect(gameState.zenEndPending).toBe(true);
+
+      showMenu();
+      expect(gameState.zenEndPending).toBe(false);
+    });
+
     test('ending the zen session and going home invalidate the session so an in-flight swap aborts', () => {
       startZenMode();
       const zenSessionId = gameState.sessionId;
@@ -1667,7 +1748,7 @@ describe('gameController flow', () => {
       document.body.append(dom.leaderboardBtn, dom.leaderboardModal);
       dom.leaderboardModal.append(dom.closeLeaderboard);
       storageMock.getLeaderboard.mockReturnValue([
-        { score: 5400, level: mockLevels.length, date: Date.UTC(2026, 11, 12, 12), timerMode: 'normal' },
+        { score: 5400, level: mockLevels.length, date: Date.UTC(2026, 11, 12, 12), timerMode: 'normal', completed: true },
         { score: 1240, level: 1, date: Date.UTC(2026, 11, 11, 12), timerMode: 'off' }
       ]);
 
@@ -1686,6 +1767,20 @@ describe('gameController flow', () => {
       expect(rows[1].textContent).toContain('No timer');
       expect(dom.leaderboardEmpty.classList.contains('hidden')).toBe(true);
       expect(dom.leaderboardTable.classList.contains('hidden')).toBe(false);
+    });
+
+    test.each([
+      ['not completed', { score: 5400, level: mockLevels.length, date: Date.UTC(2026, 11, 12, 12), timerMode: 'normal', completed: false }],
+      ['missing completed', { score: 5400, level: mockLevels.length, date: Date.UTC(2026, 11, 12, 12), timerMode: 'normal' }]
+    ])('showLeaderboard shows the level number for a last-level entry that is %s', (_label, entry) => {
+      storageMock.getLeaderboard.mockReturnValue([entry]);
+
+      showLeaderboard();
+
+      const rows = dom.leaderboardBody.querySelectorAll('tr');
+      expect(rows).toHaveLength(1);
+      expect(rows[0].textContent).toContain(`Level ${mockLevels.length}`);
+      expect(rows[0].textContent).not.toContain(`All ${mockLevels.length} levels`);
     });
 
     test('showLeaderboard shows the empty message and hides the table when there are no entries', () => {
@@ -1723,7 +1818,7 @@ describe('gameController flow', () => {
     expect(gameState.movesLeft).toBe(0);
     expect(gameState.lives).toBe(INITIAL_LIVES);
     // HUD shows level-1 values while the tutorial is open so steps 2-3 are meaningful.
-    expect(dom.levelDisplay.textContent).toBe('Level 1 of 2');
+    expect(dom.levelDisplay.textContent).toBe('Level 1');
     expect(dom.timerDisplay.textContent).toBe(`Time: ${mockLevels[0].timer}s`);
     expect(uiMock.updateMovesDisplay).toHaveBeenCalledWith(dom.movesDisplay, mockLevels[0].moves);
     expect(uiMock.updateObjectiveCounters).toHaveBeenCalledWith(

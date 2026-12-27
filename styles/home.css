@@ -499,14 +499,12 @@ h1 {
     padding: 32px 32px 40px;
     min-height: auto;
     height: auto;
-    margin: 40px auto;
-    box-shadow: 0 8px 40px rgba(108, 92, 231, 0.15);
+    margin: 0 auto;
   }
- 
+
   .container.home-active:not(.game-active) {
-    max-width: 560px;
+    max-width: 480px;
     padding: 24px 32px;
-    border-radius: 24px;
   }
  
   h1 {
@@ -569,12 +567,10 @@ h1 {
   .home-active.container {
     max-width: 480px;
     padding: 48px 48px 56px;
-    border-radius: 28px;
     min-height: auto;
     height: auto;
-    margin: 60px auto;
-    box-shadow: 0 12px 56px rgba(108, 92, 231, 0.18);
-    justify-content: center;
+    margin: 0 auto;
+    justify-content: flex-start;
     gap: 24px;
   }
  
@@ -584,7 +580,7 @@ h1 {
   }
  
   .home-active.container:not(.game-active) {
-    max-width: 600px;
+    max-width: 480px;
     padding: clamp(24px, 4vh, 40px) 40px;
   }
  
@@ -727,7 +723,7 @@ h1 {
     align-items: center;
     justify-content: flex-start;
     gap: 12px;
-    padding: clamp(16px, 3vh, 32px) 16px;
+    padding: 0 16px clamp(16px, 3vh, 32px);
   }
 
   .home-active.container:not(.game-active) {
@@ -739,9 +735,7 @@ h1 {
     overflow: visible;
     justify-content: flex-start;
     gap: 16px;
-    /* Auto margins centre the card and footer only when there is room.
-       When the content is taller, the page starts at the top and scrolls. */
-    margin: auto auto 0;
+    margin: 0 auto;
   }
 
   body:has(.home-active.container:not(.game-active)) .site-footer {
@@ -880,12 +874,24 @@ h1 {
   }
 }
 
-/* Home card layout (#601) */
+/* Home layout (#601, #655): no white card. The lilac gradient sits on
+   body so it fills the whole window behind the centred column and the
+   footer. html/body grow with the page and the gradient does not repeat,
+   so there is no seam when the home screen scrolls (#583). */
+html.game-page:has(.home-active.container:not(.game-active)) {
+  height: auto;
+  min-height: 100%;
+}
+
 body:has(.home-active.container:not(.game-active)) {
   background: linear-gradient(160deg, #ede7fa, #ddd0f7 50%, #e4dcf7);
-  min-height: 100vh;
+  background-repeat: no-repeat;
+  background-color: #e4dcf7;
+  height: auto;
+  max-height: none;
+  min-height: 100dvh;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
 }
 
 .home-active.container:not(.game-active) {
@@ -895,16 +901,17 @@ body:has(.home-active.container:not(.game-active)) {
   --color-text-muted: #625b73;
   box-sizing: border-box;
   width: calc(100% - 32px);
-  max-width: 560px;
+  max-width: 480px;
   height: auto;
   max-height: none;
   overflow: visible;
-  margin: auto;
-  padding: clamp(16px, 4vw, 32px);
+  margin: 0 auto;
+  /* 16px here + 40px on .home-top = about 56px above the title. */
+  padding: 16px clamp(16px, 4vw, 32px) clamp(16px, 4vw, 32px);
   gap: 16px;
-  background: #fff;
-  border-radius: 20px;
-  box-shadow: 0 8px 28px rgba(88, 73, 199, 0.16);
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .home-active.container:not(.game-active) .home-top,
@@ -1055,7 +1062,7 @@ body:has(.home-active.container:not(.game-active)) {
 }
 
 /* Windows high-contrast mode (forced-colors) removes the Play and */
-/* Continue gradient, so give them a system-colour edge. The home-card */
+/* Continue gradient, so give them a system-colour edge. The home */
 /* selectors are repeated here so this wins over their border: none. */
 @media (forced-colors: active) {
   #playBtn,
