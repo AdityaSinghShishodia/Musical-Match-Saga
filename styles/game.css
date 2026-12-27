@@ -509,6 +509,7 @@ body:has(.container.game-active) .site-footer {
   .cell.selected::after {
     background: Highlight;
     color: HighlightText;
+    forced-color-adjust: none;
   }
 
   .cell.selected:focus-visible {
@@ -521,8 +522,9 @@ body:has(.container.game-active) .site-footer {
   }
 
   .cell-special::before {
-    background: CanvasText;
-    color: Canvas;
+    background: Canvas;
+    color: CanvasText;
+    border-color: CanvasText;
   }
 
   .home-btn,

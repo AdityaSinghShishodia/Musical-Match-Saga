@@ -80,4 +80,20 @@ describe('tile colour and board separation styles', () => {
     expect(css).toMatch(/\.score-popup\s*\{[^}]*z-index:\s*5/);
     expect(css).toMatch(/@keyframes tileDrop[\s\S]*var\(--fall-rows,\s*1\)[\s\S]*var\(--board-gap\)/);
   });
+
+  test('keeps special piece badges and selection tick readable in forced-colors mode', () => {
+    const forcedColors = css.match(/@media \(forced-colors: active\)\s*\{((?:[^{}]*\{[^}]*\})*[^{}]*)\}/);
+    expect(forcedColors).not.toBeNull();
+
+    const badgeRule = forcedColors[1].match(/\.cell-special::before\s*\{([^}]*)\}/);
+    expect(badgeRule).not.toBeNull();
+    expect(badgeRule[1]).not.toMatch(/(?:^|[;\s])color:\s*Canvas\b/);
+    expect(badgeRule[1]).toMatch(/(?:^|[;\s])background:\s*Canvas\b/);
+    expect(badgeRule[1]).toMatch(/(?:^|[;\s])color:\s*CanvasText\b/);
+    expect(badgeRule[1]).toMatch(/(?:^|[;\s])border-color:\s*CanvasText\b/);
+
+    const tickRule = forcedColors[1].match(/\.cell\.selected::after\s*\{([^}]*)\}/);
+    expect(tickRule).not.toBeNull();
+    expect(tickRule[1]).toMatch(/(?:^|[;\s])forced-color-adjust:\s*none\b/);
+  });
 });
