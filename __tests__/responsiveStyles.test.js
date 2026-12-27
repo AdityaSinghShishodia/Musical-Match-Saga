@@ -68,6 +68,12 @@ describe('responsive style rules that make the game fit different screens', () =
     expect(modalRule).toMatch(/overflow-y:\s*auto/);
   });
 
+  test('dialogs: .modal h2 caps font size and can break long titles', () => {
+    const titleRule = ruleFrom(modalCss, '.modal h2');
+    expect(titleRule).toMatch(/overflow-wrap:\s*anywhere/);
+    expect(titleRule).toMatch(/font-size:\s*min\(1\.5rem,\s*9vw\)/);
+  });
+
   test('notches: home and game screens use all the safe-area-inset values they use today', () => {
     const gameRule = ruleFrom(gameCss, '.container.game-active');
     expect(gameRule).toMatch(/env\(\s*safe-area-inset-top/);
