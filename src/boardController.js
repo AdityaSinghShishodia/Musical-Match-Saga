@@ -90,26 +90,18 @@ export function setBoardControllerDeps(deps) {
   matchesDisplay = deps.matchesDisplay;
 }
 
-function getGroupCells(group, cellGrid = null) {
+function getGroupCells(group, cellGrid) {
   if (Array.isArray(group)) { return group; }
-  if (group?.cells) { return group.cells; }
-  if (group?.positions && cellGrid) {
-    return group.positions
-      .map(({ row, col }) => cellGrid[row]?.[col])
-      .filter(Boolean);
-  }
-  return [];
+  return group.positions.map(({ row, col }) => cellGrid[row][col]);
 }
 
 function getAllBoardCells() {
-  if (!gameBoard) { return []; }
-  const cells = Array.from(gameBoard.querySelectorAll('.cell'));
-  return cells.length > 0 ? cells : Array.from(gameBoard.children);
+  return Array.from(gameBoard.querySelectorAll('.cell'));
 }
 
 function findCellPosition(cellGrid, target) {
   for (let row = 0; row < cellGrid.length; row++) {
-    const rowCells = cellGrid[row] || [];
+    const rowCells = cellGrid[row];
     for (let col = 0; col < rowCells.length; col++) {
       if (rowCells[col] === target) { return { row, col }; }
     }
@@ -129,12 +121,11 @@ function collectSpecialClears(initialCells, initialQueue, cellGrid, allCells, pr
 
   while (queue.length > 0) {
     const item = queue.shift();
-    const cell = item.cell || item;
-    if (!cell || activatedSet.has(cell)) { continue; }
+    const cell = item.cell;
+    if (activatedSet.has(cell)) { continue; }
 
     const tile = getTileData(cell);
     const special = item.special || tile.special;
-    if (!special) { continue; }
 
     activatedSet.add(cell);
     const pos = findCellPosition(cellGrid, cell);
@@ -144,18 +135,12 @@ function collectSpecialClears(initialCells, initialQueue, cellGrid, allCells, pr
         if (getTileData(c).symbol) { affected.push(c); }
       });
     } else if (special === COMBO_CLEARS.CROSS) {
-      if (pos) {
-        (cellGrid[pos.row] || []).forEach(c => { if (c) { affected.push(c); } });
-        cellGrid.forEach(rowCells => { if (rowCells[pos.col]) { affected.push(rowCells[pos.col]); } });
-      }
+      cellGrid[pos.row].forEach(c => affected.push(c));
+      cellGrid.forEach(rowCells => affected.push(rowCells[pos.col]));
     } else if (special === SPECIAL_TYPES.ROW_CLEAR) {
-      if (pos) {
-        (cellGrid[pos.row] || []).forEach(c => { if (c) { affected.push(c); } });
-      }
+      cellGrid[pos.row].forEach(c => affected.push(c));
     } else if (special === SPECIAL_TYPES.COL_CLEAR) {
-      if (pos) {
-        cellGrid.forEach(rowCells => { if (rowCells[pos.col]) { affected.push(rowCells[pos.col]); } });
-      }
+      cellGrid.forEach(rowCells => affected.push(rowCells[pos.col]));
     } else if (special === SPECIAL_TYPES.COLOR_BOMB) {
       const targetSymbol = item.targetSymbol ?? tile.symbol;
       affected.push(cell);
@@ -170,13 +155,12 @@ function collectSpecialClears(initialCells, initialQueue, cellGrid, allCells, pr
       cell,
       symbol: tile.symbol,
       special,
-      row: pos?.row ?? 0,
-      col: pos?.col ?? 0,
+      row: pos.row,
+      col: pos.col,
       affected
     });
 
     for (const affCell of affected) {
-      if (!affCell) { continue; }
       cellsToClear.add(affCell);
       if (!activatedSet.has(affCell) && getTileData(affCell).special) {
         queue.push({ cell: affCell });
@@ -263,7 +247,6 @@ function getSwapOffset(sourceCell, targetCell) {
   const cellGrid = getCellGrid(gameBoard, BOARD_SIZE);
   const sourcePos = findCellPosition(cellGrid, sourceCell);
   const targetPos = findCellPosition(cellGrid, targetCell);
-  if (!sourcePos || !targetPos) { return { dx: 0, dy: 0 }; }
   return {
     dx: targetPos.col - sourcePos.col,
     dy: targetPos.row - sourcePos.row
@@ -271,16 +254,15 @@ function getSwapOffset(sourceCell, targetCell) {
 }
 
 function setSwapOffset(cell, dx, dy) {
-  cell.style?.setProperty('--swap-x', String(dx));
-  cell.style?.setProperty('--swap-y', String(dy));
+  cell.style.setProperty('--swap-x', String(dx));
+  cell.style.setProperty('--swap-y', String(dy));
 }
 
 function clearSwapStyles(...cells) {
   cells.forEach(cell => {
-    if (!cell) { return; }
     cell.classList.remove('swapping', 'swapping-back');
-    cell.style?.removeProperty('--swap-x');
-    cell.style?.removeProperty('--swap-y');
+    cell.style.removeProperty('--swap-x');
+    cell.style.removeProperty('--swap-y');
   });
 }
 
@@ -291,7 +273,7 @@ function clearSwapStyles(...cells) {
  * @param {HTMLElement} targetCell
  * @returns {Promise<{sourceCell: HTMLElement, targetCell: HTMLElement, specialSwap: boolean}|null>}
  */
-async function swapAndCheckMatch(sourceCell, targetCell, session = null) {
+async function swapAndCheckMatch(sourceCell, targetCell, session) {
   const sourceBefore = getTileData(sourceCell);
   const targetBefore = getTileData(targetCell);
   const isBothSpecial = Boolean(sourceBefore.special && targetBefore.special);
@@ -378,7 +360,7 @@ const SPECIAL_CLEAR_CLASSES = [
 ];
 
 function getSpecialFxDuration(activatedSpecials) {
-  if (!activatedSpecials?.length) { return 0; }
+  if (!activatedSpecials.length) { return 0; }
   const hasBomb = activatedSpecials.some(
     act => act.special === SPECIAL_TYPES.COLOR_BOMB || act.special === COMBO_CLEARS.BOARD
   );
@@ -389,15 +371,14 @@ function createSpecialFxElement(className, row, col) {
   const el = document.createElement('div');
   el.className = `special-fx ${className}`;
   el.setAttribute('aria-hidden', 'true');
-  el.style?.setProperty('--fx-row', String(row));
-  el.style?.setProperty('--fx-col', String(col));
-  el.style?.setProperty('--board-size', String(BOARD_SIZE));
+  el.style.setProperty('--fx-row', String(row));
+  el.style.setProperty('--fx-col', String(col));
+  el.style.setProperty('--board-size', String(BOARD_SIZE));
   return el;
 }
 
 function addSpecialFxOverlays(activatedSpecials) {
   const fxElements = [];
-  if (!gameBoard || !activatedSpecials?.length) { return fxElements; }
 
   for (const act of activatedSpecials) {
     const classes = [];
@@ -423,27 +404,24 @@ function addSpecialFxOverlays(activatedSpecials) {
 }
 
 function removeSpecialFxOverlays(fxElements) {
-  fxElements.forEach(el => el?.remove?.());
+  fxElements.forEach(el => el.remove());
 }
 
 function applySpecialClearClasses(activatedSpecials, cellGrid, spawnMap) {
   const taggedCells = [];
   for (const act of activatedSpecials) {
-    const affected = act.affected || [];
-    for (const cell of affected) {
-      if (!cell || spawnMap.has(cell)) { continue; }
+    for (const cell of act.affected) {
+      if (spawnMap.has(cell)) { continue; }
       if (act.special === COMBO_CLEARS.BOARD || act.special === SPECIAL_TYPES.COLOR_BOMB) {
         cell.classList.add('special-clearing-bomb');
         const pos = findCellPosition(cellGrid, cell);
-        if (pos) {
-          const dist = Math.abs(pos.row - act.row) + Math.abs(pos.col - act.col);
-          const delayMs = Math.min(dist * 10, 60);
-          cell.style?.setProperty('--special-clear-delay', `${delayMs}ms`);
-        }
+        const dist = Math.abs(pos.row - act.row) + Math.abs(pos.col - act.col);
+        const delayMs = Math.min(dist * 10, 60);
+        cell.style.setProperty('--special-clear-delay', `${delayMs}ms`);
       } else if (act.special === COMBO_CLEARS.CROSS) {
         const pos = findCellPosition(cellGrid, cell);
-        if (pos?.row === act.row) { cell.classList.add('special-clearing-row'); }
-        if (pos?.col === act.col) { cell.classList.add('special-clearing-col'); }
+        if (pos.row === act.row) { cell.classList.add('special-clearing-row'); }
+        if (pos.col === act.col) { cell.classList.add('special-clearing-col'); }
       } else if (act.special === SPECIAL_TYPES.ROW_CLEAR) {
         cell.classList.add('special-clearing-row');
       } else if (act.special === SPECIAL_TYPES.COL_CLEAR) {
@@ -457,9 +435,8 @@ function applySpecialClearClasses(activatedSpecials, cellGrid, spawnMap) {
 
 function clearSpecialClearClasses(cells) {
   cells.forEach(cell => {
-    if (!cell) { return; }
     cell.classList.remove(...SPECIAL_CLEAR_CLASSES);
-    cell.style?.removeProperty('--special-clear-delay');
+    cell.style.removeProperty('--special-clear-delay');
   });
 }
 
@@ -467,19 +444,18 @@ function getSpawnLandingCells(spawnMap, cellGrid) {
   const landings = [];
   for (const spawnCell of spawnMap.keys()) {
     const pos = findCellPosition(cellGrid, spawnCell);
-    if (!pos) { continue; }
     let emptyBelow = 0;
     for (let r = pos.row + 1; r < cellGrid.length; r++) {
-      const below = cellGrid[r]?.[pos.col];
-      if (below && !getTileData(below).symbol) { emptyBelow++; }
+      const below = cellGrid[r][pos.col];
+      if (!getTileData(below).symbol) { emptyBelow++; }
     }
-    landings.push(cellGrid[pos.row + emptyBelow]?.[pos.col] || spawnCell);
+    landings.push(cellGrid[pos.row + emptyBelow][pos.col]);
   }
   return landings;
 }
 
 function clearSpawnClasses(cells) {
-  cells.forEach(cell => cell?.classList?.remove('special-spawn'));
+  cells.forEach(cell => cell.classList.remove('special-spawn'));
 }
 
 function resolveSpecialSwapClears(sourceCell, targetCell, cellGrid, allCells) {
@@ -513,17 +489,17 @@ function resolveSpecialSwapClears(sourceCell, targetCell, cellGrid, allCells) {
   const result = collectSpecialClears(initialCells, queue, cellGrid, allCells, [sourceCell]);
   return {
     ...result,
-    bonusOverride: (SPECIAL_BONUS[tileA.special] || 30) + (SPECIAL_BONUS[tileB.special] || 30)
+    bonusOverride: SPECIAL_BONUS[tileA.special] + SPECIAL_BONUS[tileB.special]
   };
 }
 
 
 /**
  * Resolves all matches, special piece activations, drops, combos, and reshuffles.
- * @param {{sourceCell: HTMLElement, targetCell: HTMLElement, specialSwap: boolean}} [swapContext]
+ * @param {{sourceCell: HTMLElement, targetCell: HTMLElement, specialSwap: boolean}} swapContext
  * @returns {Promise<{scoreGained: number, matchedCounts: Object, config: Object, reshuffled: boolean}>}
  */
-async function resolveAllMatchesAndDrop(swapContext = null, session = null) {
+async function resolveAllMatchesAndDrop(swapContext, session) {
   let scoreGained = 0;
   let chainCount = 0;
   let reshuffled = false;
@@ -532,7 +508,7 @@ async function resolveAllMatchesAndDrop(swapContext = null, session = null) {
   const matchedCounts = {};
   config.objectives.forEach(obj => { matchedCounts[obj.label] = 0; });
 
-  let pendingSpecialSwap = Boolean(swapContext?.specialSwap);
+  let pendingSpecialSwap = Boolean(swapContext.specialSwap);
   let matches = pendingSpecialSwap ? [] : findMatches(readGrid(gameBoard, BOARD_SIZE));
   let currentSwapContext = swapContext;
 
@@ -572,7 +548,7 @@ async function resolveAllMatchesAndDrop(swapContext = null, session = null) {
           if (!existing || newSpecial === SPECIAL_TYPES.COLOR_BOMB) {
             spawnMap.set(
               spawnCell,
-              createTile(group.symbol || getTileData(spawnCell).symbol, newSpecial)
+              createTile(group.symbol, newSpecial)
             );
           }
         }
@@ -598,12 +574,12 @@ async function resolveAllMatchesAndDrop(swapContext = null, session = null) {
         for (let i = 1; i < activatedSpecials.length; i++) {
           const chained = activatedSpecials[i];
           if (chained.special !== COMBO_CLEARS.BOARD && chained.special !== COMBO_CLEARS.CROSS) {
-            specialBonus += SPECIAL_BONUS[chained.special] || 0;
+            specialBonus += SPECIAL_BONUS[chained.special];
           }
         }
       } else {
         for (const act of activatedSpecials) {
-          specialBonus += SPECIAL_BONUS[act.special] || 0;
+          specialBonus += SPECIAL_BONUS[act.special];
         }
       }
 
@@ -636,11 +612,11 @@ async function resolveAllMatchesAndDrop(swapContext = null, session = null) {
       showScorePopup(totalWavePoints, clearedCellsList.length ? clearedCellsList : Array.from(cellsToClear));
     }
 
-    const comboLevel = matches.length > 0 ? getComboLevel(matches, chainCount) : (chainCount > 1 ? chainCount : 1);
+    const comboLevel = matches.length > 0 ? getComboLevel(matches, chainCount) : 1;
     if (comboLevel > (gameState.longestCombo || 0)) {
       gameState.longestCombo = comboLevel;
     }
-    const comboBonus = matches.length > 0 ? getComboBonus(matches, chainCount) : (chainCount > 1 ? chainCount * 20 : 0);
+    const comboBonus = matches.length > 0 ? getComboBonus(matches, chainCount) : 0;
     if (comboBonus > 0) {
       scoreGained += comboBonus;
       showScorePopup(comboBonus, clearedCellsList.length ? clearedCellsList : Array.from(cellsToClear), 'combo', comboLevel);
@@ -666,8 +642,7 @@ async function resolveAllMatchesAndDrop(swapContext = null, session = null) {
     if (spawnMap.size > 0) {
       for (const [cell, tile] of spawnMap.entries()) {
         const pos = findCellPosition(cellGrid, cell);
-        const posText = pos ? ` at row ${pos.row + 1}, column ${pos.col + 1}` : '';
-        announcementParts.push(`Special piece created: ${formatSpecialAnnouncement(tile)}${posText}.`);
+        announcementParts.push(`Special piece created: ${formatSpecialAnnouncement(tile)} at row ${pos.row + 1}, column ${pos.col + 1}.`);
       }
     }
     if (announcementParts.length > 0) {
