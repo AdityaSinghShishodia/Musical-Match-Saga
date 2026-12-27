@@ -107,6 +107,7 @@ import { handleCellActivate } from '../src/interaction.js';
 import { resetSaveFailureNotice } from '../src/saveFailureNotice.js';
 import { INITIAL_LIVES, BOARD_SIZE, SYMBOLS, TIMER_MODES } from '../src/constants.js';
 import * as dom from '../src/domElements.js';
+import { hideTutorialOverlay } from '../src/tutorial.js';
 import {
   resetGame,
   startGame,
@@ -128,6 +129,7 @@ import {
   hideLeaderboard,
   setTimerMode,
   replayTutorial,
+  finishTutorialAndStart,
 } from '../src/gameController.js';
 
 function validBoard(symbol = SYMBOLS[0]) {
@@ -1922,13 +1924,178 @@ describe('gameController flow', () => {
     continueGame();
     expect(gameState.keepGoingUsed).toBe(true);
   });
+
+  describe('saved game changed in another tab during the tutorial', () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+      const { startTimer, stopTimer } = jest.requireActual('../src/timer.js');
+      timerMock.startTimer.mockImplementation(startTimer);
+      timerMock.stopTimer.mockImplementation(stopTimer);
+
+      dom.otherTabUseThisBtn = document.createElement('button');
+      dom.otherTabUseThisBtn.textContent = 'Keep this game';
+      dom.otherTabGoHomeBtn = document.createElement('button');
+      dom.otherTabGoHomeBtn.textContent = "Keep the other tab's game";
+      dom.otherTabModal.append(
+        dom.otherTabMessage,
+        dom.otherTabUseThisBtn,
+        dom.otherTabGoHomeBtn
+      );
+      dom.otherTabModal.classList.add('modal');
+      document.body.append(dom.levelDisplay, dom.otherTabModal);
+    });
+
+    afterEach(() => {
+      hideTutorialOverlay();
+      jest.clearAllTimers();
+      jest.useRealTimers();
+      timerMock.startTimer.mockReset();
+      timerMock.stopTimer.mockReset();
+      storageMock.loadGameProgress.mockReturnValue(null);
+      dom.levelDisplay.remove();
+      dom.otherTabModal.remove();
+    });
+
+    function startWithTutorialAndOtherTabSave() {
+      storageMock.hasTutorialCompleted.mockReturnValueOnce(false);
+      startGame();
+      expect(document.querySelector('.tutorial-overlay')).not.toBeNull();
+
+      storageMock.loadGameProgress.mockReturnValue(goodSave());
+      handleSavedGameChangedElsewhere();
+    }
+
+    test.each([
+      ['finish', () => {
+        for (let i = 0; i < 4; i++) {
+          document.querySelector('.tutorial-step-skip')?.click();
+        }
+      }],
+      ['close button', () => {
+        document.querySelector('.tutorial-close').click();
+      }],
+      ['Escape', () => {
+        document.querySelector('.tutorial-overlay')
+          .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      }],
+      ['finishTutorialAndStart', () => {
+        finishTutorialAndStart();
+      }],
+    ])('waits until the tutorial closes via %s before opening the dialog, focuses Keep this game, and holds the timer', (_way, closeTutorial) => {
+      startWithTutorialAndOtherTabSave();
+
+      expect(document.querySelector('.tutorial-overlay')).not.toBeNull();
+      expect(dom.otherTabModal.classList.contains('hidden')).toBe(true);
+      expect(timerMock.startTimer).not.toHaveBeenCalled();
+      expect(storageMock.saveGameProgress).not.toHaveBeenCalled();
+      expect(storageMock.clearGameProgress).not.toHaveBeenCalled();
+
+      closeTutorial();
+
+      expect(document.querySelector('.tutorial-overlay')).toBeNull();
+      expect(dom.otherTabModal.classList.contains('hidden')).toBe(false);
+      expect(dom.otherTabModal.inert).toBe(false);
+      expect(document.activeElement).toBe(dom.otherTabUseThisBtn);
+      expect(timerMock.startTimer).not.toHaveBeenCalled();
+      expect(gameState.timerActive).toBe(false);
+
+      jest.advanceTimersByTime(5000);
+      expect(gameState.timer).toBe(mockLevels[0].timer);
+      expect(dom.timerDisplay.textContent).toBe(`Time: ${mockLevels[0].timer}s`);
+      expect(gameState.lives).toBe(INITIAL_LIVES);
+      expect(storageMock.saveGameProgress).not.toHaveBeenCalled();
+      expect(storageMock.clearGameProgress).not.toHaveBeenCalled();
+    });
+
+    test('Keep this game starts level 1 with full time and saves this game', () => {
+      startWithTutorialAndOtherTabSave();
+      document.querySelector('.tutorial-overlay')
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+      jest.advanceTimersByTime(5000);
+      expect(gameState.timer).toBe(mockLevels[0].timer);
+
+      useThisTab();
+
+      expect(dom.otherTabModal.classList.contains('hidden')).toBe(true);
+      expect(storageMock.saveGameProgress).toHaveBeenCalledWith(
+        expect.objectContaining({
+          level: 1,
+          movesLeft: mockLevels[0].moves,
+          timer: mockLevels[0].timer,
+        }),
+        expect.any(Array)
+      );
+      expect(timerMock.startTimer).toHaveBeenCalledTimes(1);
+      expect(gameState.timerActive).toBe(true);
+      expect(gameState.timer).toBe(mockLevels[0].timer);
+
+      jest.advanceTimersByTime(1000);
+      expect(gameState.timer).toBe(mockLevels[0].timer - 1);
+    });
+
+    test('Keep the other tab game goes home and leaves that save alone', () => {
+      startWithTutorialAndOtherTabSave();
+      document.querySelector('.tutorial-overlay')
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+      jest.advanceTimersByTime(5000);
+      expect(gameState.timer).toBe(mockLevels[0].timer);
+
+      leaveForOtherTab();
+
+      expect(dom.otherTabModal.classList.contains('hidden')).toBe(true);
+      expect(dom.container.classList.contains('game-active')).toBe(false);
+      expect(dom.continueBtn.classList.contains('hidden')).toBe(false);
+      expect(timerMock.startTimer).not.toHaveBeenCalled();
+      expect(storageMock.saveGameProgress).not.toHaveBeenCalled();
+      expect(storageMock.clearGameProgress).not.toHaveBeenCalled();
+    });
+
+    test('replaying the tutorial with a saved game does not open the dialog behind it and returns home hidden', () => {
+      storageMock.loadGameProgress.mockReturnValue(goodSave());
+      replayTutorial();
+      handleSavedGameChangedElsewhere();
+
+      expect(document.querySelector('.tutorial-overlay')).not.toBeNull();
+      expect(dom.otherTabModal.classList.contains('hidden')).toBe(true);
+
+      document.querySelector('.tutorial-close').click();
+
+      expect(document.querySelector('.tutorial-overlay')).toBeNull();
+      expect(dom.otherTabModal.classList.contains('hidden')).toBe(true);
+      expect(dom.container.classList.contains('game-active')).toBe(false);
+      expect(dom.continueBtn.classList.contains('hidden')).toBe(false);
+      expect(timerMock.startTimer).not.toHaveBeenCalled();
+      expect(storageMock.saveGameProgress).not.toHaveBeenCalled();
+      expect(storageMock.clearGameProgress).not.toHaveBeenCalled();
+    });
+
+    test('replaying the tutorial without a saved game delays the dialog until close and holds the timer', () => {
+      storageMock.loadGameProgress.mockReturnValue(null);
+      replayTutorial();
+      storageMock.loadGameProgress.mockReturnValue(goodSave());
+      handleSavedGameChangedElsewhere();
+
+      expect(dom.otherTabModal.classList.contains('hidden')).toBe(true);
+
+      document.querySelector('.tutorial-overlay')
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+      expect(dom.otherTabModal.classList.contains('hidden')).toBe(false);
+      expect(document.activeElement).toBe(dom.otherTabUseThisBtn);
+      expect(timerMock.startTimer).not.toHaveBeenCalled();
+      jest.advanceTimersByTime(5000);
+      expect(gameState.timer).toBe(mockLevels[0].timer);
+      expect(storageMock.saveGameProgress).not.toHaveBeenCalled();
+    });
+  });
 });
 
 
 describe('first-play tutorial flow in startGame and finishTutorialAndStart', () => {
   test('shows tutorial on first play when hasTutorialCompleted returns false and marks completed on finish', () => {
     const storage = require('../src/storage.js');
-    const { finishTutorialAndStart } = require('../src/gameController.js');
     storage.hasTutorialCompleted.mockReturnValueOnce(false);
     storage.markTutorialCompleted.mockClear();
 
