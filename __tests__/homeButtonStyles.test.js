@@ -41,11 +41,28 @@ describe('home screen button styles (#325) and layout (#601)', () => {
     expect(restart).not.toMatch(/box-shadow/);
   });
 
-  test('puts home actions in one centered card with only Play or Continue filled', () => {
-    expect(css).toMatch(/max-width:\s*560px/);
+  test('puts home actions in one centred column on the lilac, with no white card (#655)', () => {
+    expect(css).not.toMatch(/max-width:\s*560px/);
+    expect(css).not.toMatch(/0 8px 28px/);
     expect(css).toMatch(/#playBtn,[\s\S]*?#continueBtn\s*\{[\s\S]*?linear-gradient/);
     expect(html).toContain('id="playBtn"');
     expect(html).toContain('id="continueBtn"');
+
+    const homeLayout = css.slice(css.indexOf('/* Home layout'));
+    const column = homeLayout.match(/\.home-active\.container:not\(\.game-active\) \{([^}]*)\}/)[1];
+    expect(column).toMatch(/max-width:\s*480px/);
+    expect(column).toMatch(/margin:\s*0 auto/);
+    expect(column).toMatch(/background:\s*transparent/);
+    expect(column).toMatch(/border-radius:\s*0/);
+    expect(column).toMatch(/box-shadow:\s*none/);
+    expect(column).not.toMatch(/background:\s*#fff/);
+
+    // The lilac gradient fills the window from body and cannot repeat
+    // with a seam when the page scrolls (#583).
+    expect(homeLayout).toMatch(/body:has\(\.home-active\.container:not\(\.game-active\)\) \{[^}]*linear-gradient\(160deg, #ede7fa, #ddd0f7 50%, #e4dcf7\)/);
+    expect(homeLayout).toMatch(/background-repeat:\s*no-repeat/);
+    expect(homeLayout).toMatch(/background-color:\s*#e4dcf7/);
+    expect(homeLayout).toMatch(/html\.game-page:has\(\.home-active\.container:not\(\.game-active\)\) \{[^}]*height:\s*auto;[^}]*min-height:\s*100%/);
 
     const soft = ruleBody('.home-active.container:not(.game-active) .home-soft-button {');
     expect(soft).toMatch(/border:\s*2px solid var\(--color-primary-line\)/);

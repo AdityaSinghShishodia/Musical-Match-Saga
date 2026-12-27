@@ -18,7 +18,7 @@ function rule(selector) {
 }
 
 describe('desktop and tablet home layout (#233)', () => {
-  test('wide home screen permits page scrolling and lays out the footer below the card', () => {
+  test('wide home screen permits page scrolling and lays out the footer below the column', () => {
     const layout = rule(body);
     expect(layout).toContain('height: auto;');
     expect(layout).toContain('max-height: none;');
@@ -27,16 +27,16 @@ describe('desktop and tablet home layout (#233)', () => {
     expect(layout).toContain('align-items: center;');
   });
 
-  test('card grows to fit all content instead of clipping the title', () => {
-    const card = rule(home);
-    expect(card).toContain('max-height: none;');
-    expect(card).toContain('overflow: visible;');
-    expect(card).toContain('flex-shrink: 0;');
-    expect(card).toContain('justify-content: flex-start;');
-    expect(card).toContain('margin: auto auto 0;');
+  test('column grows to fit all content instead of clipping the title (#655)', () => {
+    const column = rule(home);
+    expect(column).toContain('max-height: none;');
+    expect(column).toContain('overflow: visible;');
+    expect(column).toContain('flex-shrink: 0;');
+    expect(column).toContain('justify-content: flex-start;');
+    expect(column).toContain('margin: 0 auto;');
   });
 
-  test('footer stays in normal layout and balances the auto margin', () => {
+  test('footer stays in normal layout below the column', () => {
     const footer = rule(body + ' .site-footer');
     expect(footer).toContain('flex-shrink: 0;');
     expect(footer).toContain('margin-block-end: auto;');
