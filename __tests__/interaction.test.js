@@ -206,35 +206,44 @@ describe('handleTouchEnd', () => {
     return gameBoard;
   }
 
-  test('does nothing if swipe is too short or indices are invalid', () => {
-    const touchStartCell = document.createElement('div');
-    touchStartCell.classList.add('cell');
-    const touch = { clientX: 100, clientY: 200 };
-    const event = { changedTouches: [touch] };
-    setTouchStartCell(touchStartCell);
-    setTouchStartX(100);
-    setTouchStartY(200);
+  // Swipes from one tile of a 3 x 3 board (0-2 is the top row) and returns the tile it swapped with, or null.
+  async function swipe(from, deltaX, deltaY) {
+    const board = buildBoard(3);
+    const cells = Array.from(board.querySelectorAll('.cell'));
+    const trySwap = jest.fn().mockResolvedValue();
+    const event = {
+      changedTouches: [{ clientX: 100 + deltaX, clientY: 100 + deltaY }],
+      preventDefault: jest.fn(),
+    };
 
-    const BOARD_SIZE = 8;
-    const gameBoard = document.createElement('div');
-    for (let i = 0; i < BOARD_SIZE * BOARD_SIZE; i++) {
-      const cell = document.createElement('div');
-      cell.classList.add('cell');
-      gameBoard.appendChild(cell);
-    }
-    document.elementFromPoint = jest.fn().mockReturnValue(touchStartCell);
+    await handleTouchEnd(event, gameState, cells[from], 100, 100, setTouchStartCell, 3, board, trySwap);
 
-    const trySwap = jest.fn();
+    if (trySwap.mock.calls.length === 0) {return null;}
+    expect(trySwap).toHaveBeenCalledTimes(1);
+    expect(trySwap.mock.calls[0][0]).toBe(cells[from]);
+    return cells.indexOf(trySwap.mock.calls[0][1]);
+  }
 
-    // Test short swipe
-    handleTouchEnd(event, gameState, touchStartCell, 100, 200, setTouchStartCell, BOARD_SIZE, gameBoard, trySwap);
-    expect(trySwap).not.toHaveBeenCalled();
+  test.each([
+    ['right', 1, 0, 5],
+    ['left', -1, 0, 3],
+    ['down', 0, 1, 7],
+    ['up', 0, -1, 1],
+  ])('swiping %s needs at least 20px', async (_direction, x, y, neighbour) => {
+    expect(await swipe(4, x * 19, y * 19)).toBeNull();
+    expect(await swipe(4, x * 20, y * 20)).toBe(neighbour);
+  });
 
-    // Test invalid indices
-    setTouchStartX(0);
-    setTouchStartY(0);
-    handleTouchEnd(event, gameState, touchStartCell, 0, 0, setTouchStartCell, BOARD_SIZE, gameBoard, trySwap);
-    expect(trySwap).not.toHaveBeenCalled();
+  // The middle of each edge: past the left and right edge there is a tile of another row to pick by mistake.
+  test.each([
+    ['right', 5, 50, 0],
+    ['left', 3, -50, 0],
+    ['bottom', 7, 0, 50],
+    ['top', 1, 0, -50],
+  ])('does not swap when a swipe would cross the %s edge', async (_edge, from, deltaX, deltaY) => {
+    expect(await swipe(from, deltaX, deltaY)).toBeNull();
+    // The same swipe from the middle of the board does swap.
+    expect(await swipe(4, deltaX, deltaY)).toBe(from);
   });
 
   test('swipes right to adjacent target and prevents synthetic click', async () => {
@@ -267,21 +276,6 @@ describe('handleTouchEnd', () => {
     await handleTouchEnd(event, gameState, sourceCell, 100, 100, setTouchStartCell, 3, board, trySwap);
 
     expect(trySwap).toHaveBeenCalledWith(sourceCell, cells[4]);
-  });
-
-  test('does not swap when swipe would cross left boundary', async () => {
-    const board = buildBoard(3);
-    const cells = Array.from(board.querySelectorAll('.cell'));
-    const sourceCell = cells[0];
-    const trySwap = jest.fn();
-    const event = {
-      changedTouches: [{ clientX: 50, clientY: 100 }],
-      preventDefault: jest.fn(),
-    };
-
-    await handleTouchEnd(event, gameState, sourceCell, 100, 100, setTouchStartCell, 3, board, trySwap);
-
-    expect(trySwap).not.toHaveBeenCalled();
   });
 
   test('returns early when source cell is not present in board', async () => {
