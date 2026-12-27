@@ -74,6 +74,17 @@ describe('responsive style rules that make the game fit different screens', () =
     expect(titleRule).toMatch(/font-size:\s*min\(1\.5rem,\s*9vw\)/);
   });
 
+  test('dialogs: .modal-content and #keepGoingModal .modal-content cap width in pixels as well as 100%', () => {
+    for (const selector of ['.modal-content', '#keepGoingModal .modal-content']) {
+      const maxWidth = ruleFrom(modalCss, selector).match(/max-width:\s*([^;]+);/);
+
+      expect(maxWidth).not.toBeNull();
+      expect(maxWidth[1]).toMatch(/min\(/);
+      expect(maxWidth[1]).toMatch(/\d+px/);
+      expect(maxWidth[1]).toMatch(/100%/);
+    }
+  });
+
   test('notches: home and game screens use all the safe-area-inset values they use today', () => {
     const gameRule = ruleFrom(gameCss, '.container.game-active');
     expect(gameRule).toMatch(/env\(\s*safe-area-inset-top/);

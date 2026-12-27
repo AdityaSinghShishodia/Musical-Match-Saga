@@ -35,7 +35,7 @@
   padding: 32px 24px 24px 24px;
   border-radius: 16px;
   width: 90vw;
-  max-width: 100%;
+  max-width: min(452px, 100%);
   box-shadow: 0 4px 24px rgba(0,0,0,0.2);
   position: relative;
   text-align: left;
@@ -365,7 +365,7 @@
   padding: 32px 24px 24px 24px;
   border-radius: 16px;
   width: 90vw;
-  max-width: 100%;
+  max-width: min(452px, 100%);
   box-shadow: 0 4px 24px rgba(0,0,0,0.2);
   position: relative;
   text-align: center;
