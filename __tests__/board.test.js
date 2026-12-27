@@ -459,6 +459,15 @@ describe('tile data, match shapes, and special pieces', () => {
     expect(hasPossibleMoves(pairGrid)).toBe(true);
   });
 
+  test('hasPossibleMoves returns false for one line-clear next to ordinary tiles with no other moves', () => {
+    const grid = [
+      [createTile('🎻', SPECIAL_TYPES.ROW_CLEAR), createTile('🎹'), createTile('🥁')],
+      [createTile('🎷'), createTile('🎺'), createTile('🎵')],
+      [createTile('🎻'), createTile('🎹'), createTile('🥁')],
+    ];
+    expect(hasPossibleMoves(grid)).toBe(false);
+  });
+
   test('reshuffleBoard preserves special pieces', () => {
     const { board, size } = makeBoardFromGrid([
       [createTile('🎻', SPECIAL_TYPES.COLOR_BOMB), createTile('🎹'), createTile('🥁')],
