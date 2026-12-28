@@ -86,12 +86,9 @@ function scanActiveRule(css, selector) {
 
 const homeButtons = [
   '#playBtn',
-  '#howToPlayBtn',
-  '#zenBtn',
-  '#leaderboardBtn',
   '#continueBtn',
   '#restartGameBtn',
-  '.home-active.container:not(.game-active) .home-soft-button',
+  '.home-menu-button',
 ];
 const modalMainButtons = [
   '#confirmHomeBtn', '#confirmNextLevelBtn', '#confirmRestartBtn',
