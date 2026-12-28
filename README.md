@@ -41,7 +41,7 @@ Musical Match Saga is a free match-3 puzzle game with a musical twist, for deskt
 
 New players can follow the in game tutorial, which walks through swapping tiles and collecting the instruments shown at the top of the screen.
 
-Zen mode removes the move and time limits for a relaxed game. Zen mode still unlocks achievements, and your best streak still counts.
+Zen mode removes the move and time limits for a relaxed game. Zen mode still unlocks achievements.
 
 ### Controls
 
@@ -61,7 +61,7 @@ Zen mode removes the move and time limits for a relaxed game. Zen mode still unl
 On top of that:
 
 - **Several matches at once:** +20 for each match after the first.
-- **Level bonus:** when you win a level, +20 for each move left and +2 for each second left.
+- **Level bonus:** when you win a level, +20 for each move left, and for each second left +2 on Normal or +1 on Extra time. There is no time bonus with No timer.
 - **Chain reactions:** when falling tiles make new matches, each wave after the first adds 20 × its place in the chain (+40 for the 2nd wave, +60 for the 3rd, and so on).
 - **Best Score:** your total score so far is saved as your Best Score each time you win a level, if it beats your old one.
 
@@ -82,15 +82,12 @@ All tiles cleared by special pieces count toward your level objectives and can t
 
 ## Features
 
-- A level map to choose and replay levels.
-- Three visual themes to suit your mood.
-- Undo a move, shuffle the board and use hints when you are stuck.
-- Sound effects and music, with controls to turn them down or off.
-- Achievements and a daily streak to keep you coming back.
-
 - 20 levels, each with its own instruments to collect, move limit and timer
 - Special pieces: match 4 in a straight line for a line-clear, 5 for a clear-all, and swap two specials together for even bigger clears (see [Special Pieces](#special-pieces))
 - Keep Going: the first time you run out of moves in a level, take 5 extra moves (once per level)
+- Zen mode, with no move or time limits and a summary at the end of each session
+- Achievements to unlock as you play
+- A leaderboard of your best finished games on this device
 - 5 lives, a running total score, and a game over screen with your final score
 - Tile clear, drop and refill animations, plus a musical-note celebration when you win a level
 - Progress saved in your browser, so you can close the game and carry on later
@@ -100,6 +97,8 @@ All tiles cleared by special pieces count toward your level objectives and can t
 - Respects the reduced-motion setting on your device
 - No accounts, ads or tracking: see the [privacy policy](privacy.html)
 - An [accessibility statement](accessibility.html) says what has and hasn't been checked
+
+See the [roadmap](ROADMAP.md) for what's planned.
 
 ---
 
@@ -251,7 +250,7 @@ The code is licensed under the [MIT License](LICENSE).
 
 ## Credits
 
-- Created and maintained by Hannah Olbrich.
+- Created and maintained by [@hannahro15](https://github.com/hannahro15).
 - Thanks to everyone who has contributed — see the [contributors](CONTRIBUTORS.md).
 - Title font: [Pacifico](https://github.com/googlefonts/Pacifico) by The Pacifico Project Authors, licensed under the [SIL Open Font License 1.1](styles/fonts/OFL.txt), not the MIT License.
 - Emoji icons from [Unicode](https://unicode.org/emoji/).
