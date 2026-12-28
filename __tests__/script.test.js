@@ -97,6 +97,23 @@ describe('index.html initial state', () => {
     expect(html).not.toMatch(/\sstyle\s*=/i);
     expect(html).not.toMatch(/<style(?:\s|>)/i);
   });
+
+  test('includes a hidden load error alert and loads loadCheck.js before the module entry script', () => {
+    const html = fs.readFileSync(path.resolve(__dirname, '..', 'index.html'), 'utf8');
+    const initialDocument = new DOMParser().parseFromString(html, 'text/html');
+    const loadError = initialDocument.getElementById('loadError');
+    const loadCheckScript = initialDocument.querySelector('script[src="src/loadCheck.js"]');
+    const moduleScript = initialDocument.querySelector('script[type="module"][src="src/script.js"]');
+
+    expect(loadError).not.toBeNull();
+    expect(loadError.classList.contains('noscript-message')).toBe(true);
+    expect(loadError.classList.contains('hidden')).toBe(true);
+    expect(loadError.getAttribute('role')).toBe('alert');
+    expect(loadCheckScript).not.toBeNull();
+    expect(loadCheckScript.hasAttribute('defer')).toBe(true);
+    expect(loadCheckScript.getAttribute('type')).toBeNull();
+    expect(Boolean(loadCheckScript.compareDocumentPosition(moduleScript) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+  });
 });
 
 describe('script.js entry point', () => {
@@ -139,6 +156,11 @@ describe('script.js entry point', () => {
     expect(initCalls.showMenu).toBe(1);
     expect(initCalls.setTimerModeArgs).toEqual(['normal']);
     expect(byId('timerModeSelect').value).toBe('normal');
+  });
+
+  test('normal start marks the game ready and keeps loadError hidden', () => {
+    expect(document.documentElement.dataset.gameReady).toBe('true');
+    expect(isHidden('loadError')).toBe(true);
   });
 
   test('Play starts a game and Continue continues one', () => {
@@ -671,5 +693,60 @@ describe('script.js entry point', () => {
       window.dispatchEvent(new Event('pagehide'));
       expect(gc.autoSaveProgress).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('script.js start-up failure', () => {
+  beforeEach(() => {
+    delete document.documentElement.dataset.gameReady;
+    loadRealPage();
+  });
+
+  afterEach(() => {
+    delete document.documentElement.dataset.gameReady;
+    jest.restoreAllMocks();
+  });
+
+  async function loadInitHandler() {
+    let domContentLoadedHandler;
+    const realAddEventListener = document.addEventListener.bind(document);
+    const addListenerSpy = jest.spyOn(document, 'addEventListener').mockImplementation((type, handler, options) => {
+      if (type === 'DOMContentLoaded') {
+        domContentLoadedHandler = handler;
+        return;
+      }
+      realAddEventListener(type, handler, options);
+    });
+
+    jest.resetModules();
+    const isolatedGc = await import('../src/gameController.js');
+    await import('../src/script.js');
+    addListenerSpy.mockRestore();
+
+    return { isolatedGc, domContentLoadedHandler };
+  }
+
+  test('shows loadError, logs the error, and does not mark the game ready when init throws', async () => {
+    const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const { isolatedGc, domContentLoadedHandler } = await loadInitHandler();
+    isolatedGc.showMenu.mockImplementationOnce(() => {
+      throw new Error('startup boom');
+    });
+
+    domContentLoadedHandler();
+
+    expect(isHidden('loadError')).toBe(false);
+    expect(document.documentElement.dataset.gameReady).toBeUndefined();
+    expect(consoleErrorSpy).toHaveBeenCalled();
+  });
+
+  test('hides loadError and marks the game ready if init finishes after the error was shown', async () => {
+    const { domContentLoadedHandler } = await loadInitHandler();
+    byId('loadError').classList.remove('hidden');
+
+    domContentLoadedHandler();
+
+    expect(document.documentElement.dataset.gameReady).toBe('true');
+    expect(isHidden('loadError')).toBe(true);
   });
 });

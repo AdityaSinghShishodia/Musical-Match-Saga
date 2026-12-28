@@ -155,6 +155,7 @@ Musical-Match-Saga/
 │
 ├── src/                          # game code (ES modules)
 │   ├── script.js                 # entry point: wires up menu buttons and starts the game
+│   ├── loadCheck.js              # tells the player when the game couldn't start
 │   ├── gameController.js         # game flow: starting/continuing levels, lives, saving progress
 │   ├── gameState.js              # shared game state (score, moves, objectives, selected tile)
 │   ├── levels.js                 # level definitions: moves, time limits, objectives
