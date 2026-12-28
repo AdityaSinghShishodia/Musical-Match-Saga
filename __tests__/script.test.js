@@ -200,7 +200,7 @@ describe('script.js entry point', () => {
     expect(gc.goHome).toHaveBeenCalledTimes(1);
   });
 
-  test('Restart Game asks first, with a safe default and focus restored on cancel', () => {
+  test('New Game asks first, with a safe default and focus restored on cancel', () => {
     const trigger = byId('restartGameBtn');
     trigger.classList.remove('hidden');
     trigger.click();
@@ -211,6 +211,8 @@ describe('script.js entry point', () => {
     const cancel = byId('keepProgressBtn');
 
     expect(dialog.open).toBe(true);
+    expect(byId('confirmRestartGameTitle').textContent).toBe('Start a new game?');
+    expect(cancel.textContent).toBe('Keep my progress');
     expect(document.activeElement).toBe(cancel);
 
     cancel.click();
@@ -220,8 +222,9 @@ describe('script.js entry point', () => {
     expect(document.activeElement).toBe(trigger);
   });
 
-  test('only Start again restarts the game from the beginning', () => {
+  test('only Start new game restarts the game from the beginning', () => {
     byId('restartGameBtn').click();
+    expect(byId('startAgainBtn').textContent).toBe('Start new game');
     byId('startAgainBtn').click();
 
     expect(byId('confirmRestartGameDialog').open).toBe(false);

@@ -125,13 +125,13 @@
                     </span>
                     <span id="continueDetail" class="continue-detail"></span>
                 </button>
-                <button id="restartGameBtn" class="hidden">Start a new game</button>
                 <button id="zenBtn" class="home-menu-button"><span class="menu-icon" aria-hidden="true">🧘</span>Zen mode</button>
                 <div class="home-actions">
                     <button id="howToPlayBtn" class="home-menu-button"><span class="menu-icon" aria-hidden="true">📖</span>How to Play</button>
                     <button id="achievementsBtn" class="home-menu-button"><span class="menu-icon" aria-hidden="true">🏅</span>Achievements</button>
                 </div>
                 <button id="leaderboardBtn" class="home-menu-button"><span class="menu-icon" aria-hidden="true">🏆</span>Leaderboard</button>
+                <button id="restartGameBtn" class="home-menu-button hidden"><span class="menu-icon" aria-hidden="true">✨</span>New Game</button>
             </div>
             <div class="timer-setting">
                 <label for="timerModeSelect">Level timer</label>
@@ -354,10 +354,10 @@
         <!-- CONFIRM RESTART GAME DIALOG -->
         <dialog id="confirmRestartGameDialog" class="modal-content" aria-labelledby="confirmRestartGameTitle"
             aria-describedby="confirmRestartGameDescription">
-            <h2 id="confirmRestartGameTitle">Start again?</h2>
+            <h2 id="confirmRestartGameTitle">Start a new game?</h2>
             <p id="confirmRestartGameDescription">You'll go back to level 1 and your saved progress will be deleted.</p>
             <button id="keepProgressBtn" type="button" autofocus>Keep my progress</button>
-            <button id="startAgainBtn" type="button">Start again</button>
+            <button id="startAgainBtn" type="button">Start new game</button>
         </dialog>
 
         <!-- CHANGED IN ANOTHER TAB MODAL -->
