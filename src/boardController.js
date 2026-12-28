@@ -33,6 +33,9 @@ import {
   SPECIAL_BOMB_FX_DURATION_MS,
   SPECIAL_SPAWN_DURATION_MS,
   SHUFFLE_MESSAGE_DURATION_MS,
+  ZEN_MILESTONES,
+  ZEN_MILESTONE_STEP,
+  ZEN_MILESTONE_DURATION_MS,
   KEEP_GOING_MOVES
 } from './constants.js';
 import { wireUpCellEvents } from './events.js';
@@ -181,6 +184,7 @@ export async function trySwap(sourceCell, targetCell) {
   const session = captureSwapSession();
   const wasZen = session.mode === 'zen';
   let reshuffled = false;
+  let milestone = '';
 
   try {
     clearSelectedCell(gameBoard);
@@ -194,9 +198,11 @@ export async function trySwap(sourceCell, targetCell) {
       if (gameState.levelComplete || isStaleSwap(session)) { return; }
       const { scoreGained, matchedCounts, config } = result;
       reshuffled = result.reshuffled;
-      // The shuffle message reads out the score too, so a separate score
-      // announcement can't replace it.
-      updateScoreAndObjectives(scoreGained, matchedCounts, config, { announceScore: !reshuffled });
+      // An ended session goes straight to its summary, without a milestone.
+      if (wasZen && !gameState.zenEndPending) { milestone = takeZenMilestone(gameState.score + scoreGained); }
+      // The shuffle and milestone messages read out the score too, so a
+      // separate score announcement can't replace them.
+      updateScoreAndObjectives(scoreGained, matchedCounts, config, { announceScore: !reshuffled && !milestone });
       recordMatchInfo(matchedCounts);
       evaluateAchievements();
 
@@ -233,7 +239,12 @@ export async function trySwap(sourceCell, targetCell) {
     }
 
     // Only when play carries on: a win or a loss has its own dialog.
-    if (reshuffled) { showShuffleMessage(); }
+    if (milestone) { showZenMilestone(milestone); }
+    if (reshuffled) {
+      showShuffleMessage(milestone);
+    } else if (milestone) {
+      announce(`Score: ${formatScore(gameState.score)}. ${milestone}.`);
+    }
   } finally {
     gameState.isResolving = false;
     const stale = isStaleSwap(session);
@@ -853,10 +864,48 @@ function showScorePopup(points, cells, type = 'score', comboLevel = 1) {
 
 
 /**
+ * Returns the message for the highest Zen milestone this score reaches, or ''
+ * when it was already shown in this session. A move that passes two
+ * milestones only gets the higher one.
+ * @param {number} score
+ * @returns {string}
+ */
+function takeZenMilestone(score) {
+  const milestone = score >= 2 * ZEN_MILESTONE_STEP
+    ? { points: Math.floor(score / ZEN_MILESTONE_STEP) * ZEN_MILESTONE_STEP, words: 'keep going gently' }
+    : ZEN_MILESTONES.find(({ points }) => score >= points);
+  if (!milestone || milestone.points <= gameState.lastZenMilestone) { return ''; }
+  gameState.lastZenMilestone = milestone.points;
+  return `${formatScore(milestone.points)} points, ${milestone.words}`;
+}
+
+
+/**
+ * Shows a Zen milestone in a small pill under the top bar, clear of the
+ * tiles. It lets taps through and removes itself.
+ * @param {string} text
+ */
+function showZenMilestone(text) {
+  document.querySelector('.zen-milestone')?.remove();
+
+  const pill = document.createElement('div');
+  pill.className = 'zen-milestone';
+  pill.setAttribute('aria-hidden', 'true');
+  pill.textContent = text;
+  document.querySelector('.top-bar-inner')?.appendChild(pill);
+
+  window.setTimeout(() => {
+    pill.remove();
+  }, ZEN_MILESTONE_DURATION_MS);
+}
+
+
+/**
  * Tells the player that the board was shuffled because no moves were left.
  * The message sits over the board, lets taps through and removes itself.
+ * @param {string} milestone Zen milestone reached by the same move, or ''
  */
-function showShuffleMessage() {
+function showShuffleMessage(milestone) {
   gameBoard.querySelector('.shuffle-message')?.remove();
 
   const message = document.createElement('div');
@@ -869,7 +918,8 @@ function showShuffleMessage() {
     message.remove();
   }, SHUFFLE_MESSAGE_DURATION_MS);
 
-  announce(`No moves left. The board has been shuffled. Score: ${formatScore(gameState.score)}.`);
+  const ending = milestone ? ` ${milestone}.` : '';
+  announce(`No moves left. The board has been shuffled. Score: ${formatScore(gameState.score)}.${ending}`);
 }
 
 

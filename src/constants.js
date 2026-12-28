@@ -78,3 +78,15 @@ export const SPECIAL_LINE_FX_DURATION_MS = 220;
 export const SPECIAL_BOMB_FX_DURATION_MS = 280;
 export const SPECIAL_SPAWN_DURATION_MS = 240;
 export const SHUFFLE_MESSAGE_DURATION_MS = 1500;
+
+// Zen mode score milestones, highest first. After the last one, every 10,000
+// points is a milestone too.
+export const ZEN_MILESTONES = [
+  { points: 10000, words: 'wonderful playing' },
+  { points: 5000, words: "you're in the flow" },
+  { points: 2500, words: 'nice and steady' },
+  { points: 1000, words: 'lovely playing' }
+];
+export const ZEN_MILESTONE_STEP = 10000;
+// How long the milestone message stays under the top bar.
+export const ZEN_MILESTONE_DURATION_MS = 2000;
