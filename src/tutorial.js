@@ -1,6 +1,6 @@
 // tutorial.js - Guided tutorial for first-time players
 
-import { announce, prefersReducedMotion } from './utils.js';
+import { announce, formatTime, prefersReducedMotion } from './utils.js';
 import { setTileData, createTile } from './board.js';
 import { INITIAL_LIVES, TIMER_MODES, DEFAULT_TIMER_MODE, MATCH_CLEAR_DURATION_MS } from './constants.js';
 import { gameState } from './gameState.js';
@@ -82,7 +82,7 @@ function buildTutorialSteps(options = {}) {
       id: 'moves-timer',
       title: 'Watch the Moves and Timer',
       description:
-        `You have ${moves} moves to complete the objectives. The timer counts down from ${timerSeconds} seconds. ` +
+        `You have ${moves} moves to complete the objectives. The timer counts down from ${formatTime(timerSeconds)}. ` +
         'Watch both: running out of moves or time ends the level!',
       highlight: 'moves-timer',
       announcement: 'Watch the moves and timer',
