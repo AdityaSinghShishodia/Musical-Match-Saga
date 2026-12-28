@@ -1,6 +1,8 @@
 /**
  * @jest-environment jsdom
  */
+import fs from 'fs';
+import path from 'path';
 import { MATCH_CLEAR_DURATION_MS } from '../src/constants.js';
 
 let showTutorial;
@@ -624,5 +626,66 @@ describe('guided tutorial', () => {
     const { action, skip } = openTutorial(jest.fn());
     expect(action.hasAttribute('aria-label')).toBe(false);
     expect(skip.hasAttribute('aria-label')).toBe(false);
+  });
+
+  test('adds no style element or inline styles and reuses the shared dialog structure', () => {
+    const { overlay, action, skip, close } = openTutorial(jest.fn());
+    const card = overlay.querySelector('.tutorial-step');
+    const actions = card.querySelector('.modal-actions');
+
+    expect(document.querySelector('style#tutorial-styles')).toBeNull();
+    expect(document.querySelectorAll('style')).toHaveLength(0);
+    expect(overlay.classList.contains('modal')).toBe(true);
+    expect(card.classList.contains('modal-content')).toBe(true);
+    expect(card.contains(close)).toBe(true);
+    expect(close.classList.contains('close')).toBe(true);
+    expect(actions).not.toBeNull();
+    expect(actions.contains(action)).toBe(true);
+    expect(actions.contains(skip)).toBe(true);
+    expect(overlay.querySelector('[style]')).toBeNull();
+  });
+
+  test('labels the advance button Skip until the last step, where it says Start playing', () => {
+    const onComplete = jest.fn();
+    showTutorial(onComplete);
+
+    for (let step = 0; step < 3; step++) {
+      const btn = document.querySelector('.tutorial-step-skip');
+      expect(btn.textContent).toBe('Skip');
+      expect(btn.closest('.modal-actions')).not.toBeNull();
+      btn.click();
+    }
+
+    const lastBtn = document.querySelector('.tutorial-step-skip');
+    expect(document.querySelector('#tutorial-step-3')).not.toBeNull();
+    expect(lastBtn.textContent).toBe('Start playing');
+    expect(lastBtn.closest('.modal-actions')).not.toBeNull();
+    lastBtn.click();
+
+    expect(document.querySelector('.tutorial-overlay')).toBeNull();
+    expect(onComplete).toHaveBeenCalledTimes(1);
+  });
+
+  test('sits over the stats only on the step that points at the board', () => {
+    const { skip } = openTutorial(jest.fn());
+    const overStats = () =>
+      document.querySelector('.tutorial-overlay').classList.contains('tutorial-overlay--swap');
+
+    expect(overStats()).toBe(true);
+    skip.click();
+    expect(document.querySelector('#tutorial-step-1')).not.toBeNull();
+    expect(overStats()).toBe(false);
+  });
+
+  test('keeps tutorial styles in styles/modals.css without runtime style helpers', () => {
+    const source = fs.readFileSync(path.resolve(__dirname, '..', 'src/tutorial.js'), 'utf8');
+    const css = fs.readFileSync(path.resolve(__dirname, '..', 'styles/modals.css'), 'utf8');
+
+    expect(source).not.toContain('insertTutorialStyles');
+    expect(source).not.toContain('removeTutorialStyles');
+    expect(css).toMatch(/\.tutorial-overlay\s*\{[^}]*background-color:\s*transparent/);
+    expect(css).toMatch(/\.tutorial-overlay\s*\{[^}]*align-items:\s*flex-end/);
+    expect(css).toMatch(/\.tutorial-step\s*\{[^}]*overflow-y:\s*auto/);
+    expect(css).toMatch(/@media\s*\(orientation:\s*landscape\)\s*and\s*\(max-height:\s*500px\)[\s\S]*?\.tutorial-overlay\s*\{[^}]*justify-content:\s*flex-end/);
   });
 });
