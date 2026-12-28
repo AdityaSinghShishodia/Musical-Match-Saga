@@ -15,11 +15,19 @@ export const gameState = {
   isTransitioning: false,
   level: 1,
   levelComplete: false,
+  // What the save got when the level ended: the start of the next try. Kept so
+  // that useThisTab() can save it again. Null when the game is over.
+  levelEndSave: null,
+  // Whether Keep Going has been used on this level. It is offered only once.
+  keepGoingUsed: false,
   timer: 0,
   timerInterval: null,
   timerActive: false,
   timerPaused: false,
   modalTimerPaused: false,
+  // Whether the timer was running when the Keep Going? dialog opened, so
+  // closing the dialog only restarts a timer that it paused.
+  modalWasRunning: false,
   timerMode: 'normal',
   // The most generous timer setting used so far this game (No timer >
   // Extra time > Normal), so the finished game's leaderboard entry is not

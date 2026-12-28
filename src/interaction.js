@@ -60,7 +60,11 @@ export async function handleDrop(event, gameState, draggedCell, setDraggedCell, 
  * Handles touch start event for a cell.
  */
 export function handleTouchStart(event, gameState, setTouchStartCell, setTouchStartX, setTouchStartY) {
-    if (isBoardLocked(gameState)) {return;}
+    // Two fingers are a pinch, so the first finger's tile is forgotten too
+    if (isBoardLocked(gameState) || event.touches.length > 1) {
+        setTouchStartCell(null);
+        return;
+    }
     const touch = event.touches[0];
     const cell = document.elementFromPoint(touch.clientX, touch.clientY);
     if (!cell?.classList.contains('cell')) {return;}

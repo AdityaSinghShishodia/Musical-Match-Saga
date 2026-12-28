@@ -840,22 +840,40 @@ h1 {
 
 
 .timer-setting {
-  max-width: 320px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
   margin: 16px auto 0;
-  padding: 0 12px;
   text-align: center;
+  box-sizing: border-box;
 }
 
 .timer-setting label {
-  margin-right: 8px;
+  color: var(--color-primary-dark);
+  font-weight: 600;
 }
 
 .timer-setting select {
+  appearance: none;
   font: inherit;
   font-size: 1rem;
-  padding: 12px 16px;
-  min-height: 44px;
+  font-weight: 600;
+  color: var(--color-primary-dark);
+  background-color: #fff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%236c5ce7' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 16px 16px;
+  border: 2px solid var(--color-primary);
   border-radius: 12px;
+  padding: 12px 44px 12px 16px;
+  min-height: 44px;
+  max-width: 100%;
+  box-sizing: border-box;
+  cursor: pointer;
 }
 @media (prefers-reduced-motion: reduce) {
   .container {
@@ -994,6 +1012,7 @@ body:has(.home-active.container:not(.game-active)) {
   text-decoration: underline;
 }
 
+.home-active.container:not(.game-active) .timer-setting select:focus-visible,
 .home-active.container:not(.game-active) button:focus-visible {
   outline: 3px solid var(--color-primary-dark);
   outline-offset: 3px;
@@ -1026,9 +1045,18 @@ body:has(.home-active.container:not(.game-active)) {
   #playBtn:focus-visible,
   #continueBtn:focus-visible,
   .home-active.container:not(.game-active) #playBtn:focus-visible,
-  .home-active.container:not(.game-active) #continueBtn:focus-visible {
+  .home-active.container:not(.game-active) #continueBtn:focus-visible,
+  .home-active.container:not(.game-active) .timer-setting select:focus-visible {
     outline: 3px solid Highlight;
     outline-offset: 2px;
+  }
+
+  .timer-setting select {
+    appearance: auto;
+    background-color: Field;
+    background-image: none;
+    color: FieldText;
+    border: 2px solid ButtonText;
   }
 
   .save-failed-notice,
