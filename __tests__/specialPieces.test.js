@@ -619,6 +619,60 @@ describe('special pieces integration', () => {
       expect(announce).toHaveBeenCalledWith(expect.stringContaining('Violin row line clear activated'));
     });
 
+    const { ROW_CLEAR, COL_CLEAR, COLOR_BOMB } = SPECIAL_TYPES;
+
+    test.each([
+      ['a colour bomb swapped with a normal tile', COLOR_BOMB, null],
+      ['two colour bombs swapped together', COLOR_BOMB, COLOR_BOMB],
+      ['two line clears swapped together', ROW_CLEAR, COL_CLEAR],
+    ])('%s shakes the board until the animation ends', async (_name, first, second) => {
+      setCell(gameBoard, 3, 3, '🎹', first);
+      setCell(gameBoard, 3, 4, '🎺', second);
+      const move = trySwap(cellAt(gameBoard, 3, 3), cellAt(gameBoard, 3, 4));
+      expect(gameBoard.classList.contains('board-shake')).toBe(false);
+      await jest.advanceTimersByTimeAsync(SWAP_DURATION_MS);
+      expect(gameBoard.classList.contains('board-shake')).toBe(true);
+
+      // A tile's own animation ending doesn't stop the shake.
+      cellAt(gameBoard, 0, 0).dispatchEvent(new Event('animationend', { bubbles: true }));
+      expect(gameBoard.classList.contains('board-shake')).toBe(true);
+      gameBoard.dispatchEvent(new Event('animationend'));
+      expect(gameBoard.classList.contains('board-shake')).toBe(false);
+      await jest.runAllTimersAsync();
+      await move;
+    });
+
+    test('hiding the board during the shake removes the class', async () => {
+      setCell(gameBoard, 3, 3, '🎹', COLOR_BOMB);
+      const move = trySwap(cellAt(gameBoard, 3, 3), cellAt(gameBoard, 3, 4));
+      await jest.advanceTimersByTimeAsync(SWAP_DURATION_MS);
+      gameBoard.dispatchEvent(new Event('animationcancel'));
+      expect(gameBoard.classList.contains('board-shake')).toBe(false);
+      await jest.runAllTimersAsync();
+      await move;
+    });
+
+    test.each([
+      ['a normal match', null, false],
+      ['a single line clear', ROW_CLEAR, false],
+      ['a colour bomb with reduced motion on', COLOR_BOMB, true],
+    ])('%s does not shake the board', async (_name, special, reducedMotion) => {
+      window.matchMedia = jest.fn(() => ({ matches: reducedMotion }));
+      const addClass = jest.spyOn(gameBoard.classList, 'add');
+      setCell(gameBoard, 5, 0, '🎻', special);
+      setCell(gameBoard, 5, 1, '🎻');
+      setCell(gameBoard, 5, 2, '🥁');
+      setCell(gameBoard, 4, 2, '🎻');
+
+      const move = special === COLOR_BOMB
+        ? trySwap(cellAt(gameBoard, 5, 0), cellAt(gameBoard, 5, 1))
+        : trySwap(cellAt(gameBoard, 4, 2), cellAt(gameBoard, 5, 2));
+      await jest.runAllTimersAsync();
+      await move;
+      expect(gameState.score).toBeGreaterThan(0);
+      expect(addClass).not.toHaveBeenCalledWith('board-shake');
+    });
+
     test('keeps special effect durations under 400ms', () => {
       expect(SPECIAL_LINE_FX_DURATION_MS).toBeLessThan(400);
       expect(SPECIAL_BOMB_FX_DURATION_MS).toBeLessThan(400);
