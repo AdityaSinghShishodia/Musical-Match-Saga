@@ -171,7 +171,7 @@ describe('guided tutorial', () => {
     showTutorial(jest.fn(), { force: true, timerMode: 'extra' });
     document.querySelector('.tutorial-step-skip').click();
     document.querySelector('.tutorial-step-skip').click();
-    expect(document.querySelector('#tutorial-step-desc-2').textContent).toContain('150 seconds');
+    expect(document.querySelector('#tutorial-step-desc-2').textContent).toContain('2:30');
     expect(document.getElementById('movesDisplay').classList.contains('tutorial-highlight')).toBe(true);
     expect(document.getElementById('timerDisplay').classList.contains('tutorial-highlight')).toBe(true);
     hideTutorialOverlay();
@@ -182,7 +182,7 @@ describe('guided tutorial', () => {
     document.querySelector('.tutorial-step-skip').click();
     const descOff = document.querySelector('#tutorial-step-desc-2').textContent;
     expect(descOff).toContain('timer is turned off');
-    expect(descOff).not.toContain('75 seconds');
+    expect(descOff).not.toContain('1:15');
     expect(document.getElementById('movesDisplay').classList.contains('tutorial-highlight')).toBe(true);
     expect(document.getElementById('timerDisplay').classList.contains('tutorial-highlight')).toBe(false);
   });
@@ -369,9 +369,9 @@ describe('guided tutorial', () => {
   });
 
   test.each([
-    ['the saved setting', 'extra', '150 seconds'],
-    ['Normal when the saved one is unknown too', 'unknown', '75 seconds'],
-    ['Normal when nothing is saved', '', '75 seconds'],
+    ['the saved setting', 'extra', '2:30'],
+    ['Normal when the saved one is unknown too', 'unknown', '1:15'],
+    ['Normal when nothing is saved', '', '1:15'],
   ])('with an unknown timer setting it uses %s', (_name, saved, expected) => {
     gameState.timerMode = saved;
     showTutorial(jest.fn(), { timerMode: 'unknown' });
@@ -388,7 +388,7 @@ describe('guided tutorial', () => {
     });
     expect(readStep(1)).toContain('1 violin and 2 pianos');
     expect(readStep(2)).toContain('10 moves');
-    expect(readStep(2)).toContain('40 seconds');
+    expect(readStep(2)).toContain('0:40');
   });
 
   test.each([
@@ -398,7 +398,7 @@ describe('guided tutorial', () => {
     showTutorial(jest.fn(), { levelConfig });
     expect(readStep(1)).toContain('5 violins and 5 pianos');
     expect(readStep(2)).toContain('15 moves');
-    expect(readStep(2)).toContain('75 seconds');
+    expect(readStep(2)).toContain('1:15');
   });
 
   test('clears the three matched pianos immediately with reduced motion', () => {
