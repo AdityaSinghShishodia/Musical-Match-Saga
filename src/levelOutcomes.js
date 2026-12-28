@@ -262,13 +262,18 @@ export function handleLevelLose(restartContainer, restartBtn, nextLevelBtn) {
         }
     }
 
+    // totalScore includes the current attempt's score. Discard that attempt
+    // before ending the game or retrying, while preserving the completed levels' total.
+    gameState.totalScore = Math.max(0, gameState.totalScore - gameState.score);
+    gameState.score = 0;
+
+    if (scoreDisplay) { updateScoreDisplay(scoreDisplay, gameState.score, { animate: false }); }
+    if (totalScoreDisplay) { updateTotalScoreDisplay(totalScoreDisplay, gameState.totalScore); }
+
     // If out of lives, show game over modal instead of restart modal
     if (gameState.lives <= 0) {
         const level = gameState.level;
-        // gameState.totalScore already includes gameState.score — see the
-        // matching comment in handleLevelWin above.
         const finalScore = gameState.totalScore;
-        gameState.score = 0;
 
         // Save the score if it's a record. Earlier levels may have saved it
         // already, so compare with the best from when the game started.
@@ -301,15 +306,8 @@ export function handleLevelLose(restartContainer, restartBtn, nextLevelBtn) {
     // Losing a level while lives remain is not a finished game, so nothing
     // is recorded; recording is allowed again for the game now in progress.
     resetFinishedGameRecorded();
-
-    // totalScore includes the current attempt's score. Discard that attempt
-    // before saving or retrying, while preserving the completed levels' total.
-    gameState.totalScore = Math.max(0, gameState.totalScore - gameState.score);
-    gameState.score = 0;
     rememberBestScore();
 
-    if (scoreDisplay) { updateScoreDisplay(scoreDisplay, gameState.score, { animate: false }); }
-    if (totalScoreDisplay) { updateTotalScoreDisplay(totalScoreDisplay, gameState.totalScore); }
     if (!saveLevelStart(gameState.level, gameState.lives, gameState.totalScore, gameState.timerMode, { keepGoingUsed: gameState.keepGoingUsed, bestScoreAtStart })) { reportSaveFailureOnce(); }
     // Remember what the result dialog saved, so useThisTab() can re-apply it;
     // autoSaveProgress() does nothing once levelComplete is true.

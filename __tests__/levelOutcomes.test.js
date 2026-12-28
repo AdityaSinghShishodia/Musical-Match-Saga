@@ -270,15 +270,103 @@ describe('levelOutcomes', () => {
     expect(loadGameProgress()).toEqual(expect.objectContaining({ score: 0, totalScore: 0 }));
   });
 
-  test('the final lost life still records the existing Game Over score and clears progress', () => {
+  test('the final lost life records the Game Over score without the lost level and clears progress', () => {
     Object.assign(gameState, { lives: 1, score: 100, totalScore: 300 });
     saveGameProgress(gameState, []);
     handleLevelLose(null, null, null);
     expect(gameState.lives).toBe(0);
-    expect(getHighScore()).toBe(300);
-    expect(gameState.totalScore).toBe(300);
+    expect(getHighScore()).toBe(200);
+    expect(gameState.totalScore).toBe(200);
+    expect(gameState.score).toBe(0);
     expect(loadGameProgress()).toBeNull();
     expect(gameState.levelEndSave).toBeNull();
+  });
+
+  test('losing the last life on level 2 leaves out that level from the modal, HUD, announcement, Best Score and leaderboard', () => {
+    jest.useFakeTimers();
+    document.body.innerHTML = `
+      <div id="sr-announcer"></div>
+      <div id="scoreDisplay">Score: 160</div>
+      <div id="totalScoreDisplay">Total Score: 1,060</div>
+      <div id="gameOverModal" class="hidden">
+        <p id="gameOverLevel"></p>
+        <p id="gameOverFinalScore"></p>
+        <p id="gameOverNewBest" class="hidden">New best score!</p>
+        <p id="gameOverLeaderboardRank" class="hidden"></p>
+      </div>`;
+    // 900 from level 1 plus 160 scored during the failed level 2 attempt.
+    Object.assign(gameState, { level: 2, lives: 1, score: 160, totalScore: 1060 });
+
+    handleLevelLose(null, null, null);
+    jest.advanceTimersByTime(60);
+
+    expect(gameState.totalScore).toBe(900);
+    expect(gameState.score).toBe(0);
+    expect(document.getElementById('scoreDisplay').textContent).toBe('Score: 0');
+    expect(document.getElementById('totalScoreDisplay').textContent).toBe('Total Score: 900');
+    expect(document.getElementById('gameOverFinalScore').textContent).toBe('Total Score: 900');
+    expect(document.getElementById('sr-announcer').textContent).toBe('Game over on level 2. New best score: 900!');
+    expect(getHighScore()).toBe(900);
+    expect(getLeaderboard()[0]).toEqual(expect.objectContaining({
+      score: 900,
+      level: 2,
+      completed: false
+    }));
+  });
+
+  test('losing the last life on level 2 keeps an earlier best that the lost level would have beaten', () => {
+    jest.useFakeTimers();
+    document.body.innerHTML = `
+      <div id="sr-announcer"></div>
+      <div id="gameOverModal" class="hidden">
+        <p id="gameOverLevel"></p>
+        <p id="gameOverFinalScore"></p>
+        <p id="gameOverNewBest" class="hidden">New best score!</p>
+        <p id="gameOverLeaderboardRank" class="hidden"></p>
+      </div>`;
+    saveHighScore(950);
+    Object.assign(gameState, { level: 2, lives: 1, score: 160, totalScore: 1060 });
+
+    handleLevelLose(null, null, null);
+    jest.advanceTimersByTime(60);
+
+    expect(getHighScore()).toBe(950);
+    expect(document.getElementById('gameOverFinalScore').textContent).toBe('Total Score: 900');
+    expect(document.getElementById('gameOverNewBest').classList.contains('hidden')).toBe(true);
+    expect(document.getElementById('sr-announcer').textContent).toBe("Game over on level 2. You've run out of lives. Total score: 900.");
+    expect(getLeaderboard()[0]).toEqual(expect.objectContaining({
+      score: 900,
+      level: 2,
+      completed: false
+    }));
+  });
+
+  test('losing the last life on level 1 gives 0 and does not show a new best score', () => {
+    jest.useFakeTimers();
+    document.body.innerHTML = `
+      <div id="sr-announcer"></div>
+      <div id="gameOverModal" class="hidden">
+        <p id="gameOverLevel"></p>
+        <p id="gameOverFinalScore"></p>
+        <p id="gameOverNewBest" class="hidden">New best score!</p>
+        <p id="gameOverLeaderboardRank" class="hidden"></p>
+      </div>`;
+    Object.assign(gameState, { level: 1, lives: 1, score: 160, totalScore: 160 });
+
+    handleLevelLose(null, null, null);
+    jest.advanceTimersByTime(60);
+
+    expect(gameState.totalScore).toBe(0);
+    expect(gameState.score).toBe(0);
+    expect(document.getElementById('gameOverFinalScore').textContent).toBe('Total Score: 0');
+    expect(document.getElementById('gameOverNewBest').classList.contains('hidden')).toBe(true);
+    expect(document.getElementById('sr-announcer').textContent).toBe("Game over on level 1. You've run out of lives. Total score: 0.");
+    expect(getHighScore()).toBe(0);
+    expect(getLeaderboard()[0]).toEqual(expect.objectContaining({
+      score: 0,
+      level: 1,
+      completed: false
+    }));
   });
 
   test('handleLevelWin adds a bonus once for moves and time left', () => {
@@ -434,8 +522,7 @@ describe('levelOutcomes', () => {
   
   test("lives do not go below 0 if gamrState.lives is already 0", () => {
     gameState.lives = 0; // Set lives to 0 before calling handleLevelLose
-    // totalScore is kept live in sync with score during play, so it already
-    // includes the level's score by the time handleLevelLose() runs.
+    // totalScore includes the lost level's score, which handleLevelLose() leaves out.
     gameState.score = 75;
     gameState.totalScore = 200;
 
@@ -458,11 +545,11 @@ describe('levelOutcomes', () => {
     handleLevelLose(restartContainer, restartBtn, nextLevelBtn);
 
     expect(gameState.lives).toBe(0); // Lives should not go below 0
-    expect(gameState.totalScore).toBe(200);
+    expect(gameState.totalScore).toBe(125);
     expect(gameState.score).toBe(0);
     expect(gameOverModal.classList.contains('hidden')).toBe(false);
-    expect(gameOverFinalScore.textContent).toBe('Total Score: 200');
-    expect(getHighScore()).toBe(200);
+    expect(gameOverFinalScore.textContent).toBe('Total Score: 125');
+    expect(getHighScore()).toBe(125);
   });
 
   test('livesDisplay is updated if present in the DOM when handleLevelLose is called', () => {
@@ -1120,7 +1207,7 @@ describe('levelOutcomes', () => {
       const board = getLeaderboard();
       expect(board).toHaveLength(1);
       expect(board[0]).toEqual(expect.objectContaining({
-        score: 1240,
+        score: 1200,
         level: 5,
         timerMode: 'extra',
         completed: false
