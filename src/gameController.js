@@ -183,6 +183,7 @@ export function showMenu({ moveFocus = true } = {}) {
   if (gameState.isTransitioning) {gameState.timerActive = false;}
   cancelLevelTransition();
   gameState.zenEndPending = false;
+  gameState.homePending = false;
   otherTabChangePending = false;
   updateScoreDisplay(dom.scoreDisplay, gameState.score, { animate: false, announceResult: false });
   dom.container?.classList.remove('game-active');
@@ -952,13 +953,13 @@ function restoreBoardState(boardState) {
     return;
   }
   
-  // Check if board has actual content
-  const hasContent = boardState.some(row => row.some(entry => {
+  // Treat a board with any blank tile as incomplete and make a fresh board
+  const isFullBoard = boardState.every(row => row.every(entry => {
     const symbol = typeof entry === 'string' ? entry : entry?.symbol;
     return Boolean(symbol);
   }));
   
-  if (!hasContent) {
+  if (!isFullBoard) {
     generateBoard();
     return;
   }

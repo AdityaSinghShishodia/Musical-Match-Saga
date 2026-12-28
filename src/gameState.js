@@ -11,6 +11,7 @@ export const gameState = {
   totalScore: 0,
   isResolving: false,
   zenEndPending: false,
+  homePending: false,
   isTransitioning: false,
   level: 1,
   levelComplete: false,
@@ -44,6 +45,7 @@ export function isZenMode() {
 export function invalidateGameSession() {
   gameState.sessionId = (gameState.sessionId || 0) + 1;
   gameState.zenEndPending = false;
+  gameState.homePending = false;
 }
 
 // Zen has no move limit, timer, lives or objectives. Its score starts at

@@ -37,6 +37,62 @@ import { KEEP_GOING_MOVES } from './constants.js';
    EVENT BINDING
 ----------------------------------- */
 
+function openConfirmHomeModal() {
+  const confirmHomeModal = dom.confirmHomeModal;
+  confirmHomeModal.classList.remove('hidden');
+  const saveWorks = canSave();
+  const inZenMode = gameState.mode === 'zen';
+  const confirmHomeText = dom.confirmHomeText;
+  if (confirmHomeText) {
+    confirmHomeText.textContent = inZenMode
+      ? 'Zen mode is not saved, so this session will end.'
+      : saveWorks
+        ? "We'll save your progress so you can carry on later."
+        : "Your browser is blocking storage, so your progress won't be saved.";
+  }
+
+  const confirmHomeBtn = dom.confirmHomeBtn;
+  if (confirmHomeBtn) {
+    confirmHomeBtn.textContent = !inZenMode && saveWorks ? 'Save and go home' : 'Go home';
+  }
+
+  const wasRunning = pauseTimerForModal(gameState);
+  const closeConfirmHomeModal = dom.closeConfirmHomeModal;
+  if (closeConfirmHomeModal) { closeConfirmHomeModal.focus(); }
+
+  function cleanup() {
+    confirmHomeModal.classList.add('hidden');
+    confirmHomeBtn.removeEventListener('click', handleConfirm);
+    cancelHomeBtn.removeEventListener('click', handleCancel);
+    closeConfirmHomeModal.removeEventListener('click', handleClose);
+    closeConfirmHomeModal.removeEventListener('keydown', handleCloseKey);
+  }
+
+  function handleConfirm() {
+    cleanup();
+    goHome();
+  }
+  function handleCancel() {
+    cleanup();
+    resumeTimerAfterModal(gameState, wasRunning, restartTimerForLevel);
+  }
+  function handleClose() {
+    cleanup();
+    resumeTimerAfterModal(gameState, wasRunning, restartTimerForLevel);
+  }
+  function handleCloseKey(e) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      handleClose();
+    }
+  }
+
+  const cancelHomeBtn = dom.cancelHomeBtn;
+  confirmHomeBtn.addEventListener('click', handleConfirm);
+  cancelHomeBtn.addEventListener('click', handleCancel);
+  closeConfirmHomeModal.addEventListener('click', handleClose);
+  closeConfirmHomeModal.addEventListener('keydown', handleCloseKey);
+}
+
 function bindEvents() {
   // Play Game button event
   if (dom.playBtn) {
@@ -70,59 +126,11 @@ function bindEvents() {
     dom.homeBtn.addEventListener('click', () => {
       // Only show confirm modal if in game (board is visible)
       if (!dom.gameBoardContainer.classList.contains('hidden')) {
-        const confirmHomeModal = dom.confirmHomeModal;
-        confirmHomeModal.classList.remove('hidden');
-        const saveWorks = canSave();
-        const inZenMode = gameState.mode === 'zen';
-        const confirmHomeText = dom.confirmHomeText;
-        if (confirmHomeText) {
-          confirmHomeText.textContent = inZenMode
-            ? 'Zen mode is not saved, so this session will end.'
-            : saveWorks
-              ? "We'll save your progress so you can carry on later."
-              : "Your browser is blocking storage, so your progress won't be saved.";
+        if (gameState.isResolving) {
+          gameState.homePending = true;
+          return;
         }
-
-        const confirmHomeBtn = dom.confirmHomeBtn;
-        if (confirmHomeBtn) {
-          confirmHomeBtn.textContent = !inZenMode && saveWorks ? 'Save and go home' : 'Go home';
-        }
-
-        const wasRunning = pauseTimerForModal(gameState);
-        const closeConfirmHomeModal = dom.closeConfirmHomeModal;
-        if (closeConfirmHomeModal) { closeConfirmHomeModal.focus(); }
-
-        function cleanup() {
-          confirmHomeModal.classList.add('hidden');
-          confirmHomeBtn.removeEventListener('click', handleConfirm);
-          cancelHomeBtn.removeEventListener('click', handleCancel);
-          closeConfirmHomeModal.removeEventListener('click', handleClose);
-          closeConfirmHomeModal.removeEventListener('keydown', handleCloseKey);
-        }
-
-        function handleConfirm() {
-          cleanup();
-          goHome();
-        }
-        function handleCancel() {
-          cleanup();
-          resumeTimerAfterModal(gameState, wasRunning, restartTimerForLevel);
-        }
-        function handleClose() {
-          cleanup();
-          resumeTimerAfterModal(gameState, wasRunning, restartTimerForLevel);
-        }
-        function handleCloseKey(e) {
-          if (e.key === 'Enter' || e.key === ' ') {
-            handleClose();
-          }
-        }
-
-        const cancelHomeBtn = dom.cancelHomeBtn;
-        confirmHomeBtn.addEventListener('click', handleConfirm);
-        cancelHomeBtn.addEventListener('click', handleCancel);
-        closeConfirmHomeModal.addEventListener('click', handleClose);
-        closeConfirmHomeModal.addEventListener('keydown', handleCloseKey);
+        openConfirmHomeModal();
       } else {
         goHome();
       }
@@ -310,7 +318,8 @@ function init() {
     movesDisplay: dom.movesDisplay,
     scoreDisplay: dom.scoreDisplay,
     totalScoreDisplay: dom.totalScoreDisplay,
-    matchesDisplay: dom.matchesDisplay
+    matchesDisplay: dom.matchesDisplay,
+    openConfirmHomeModal
   });
 
   bindEvents();

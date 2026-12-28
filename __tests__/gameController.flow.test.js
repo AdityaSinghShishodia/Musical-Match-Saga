@@ -230,6 +230,7 @@ describe('gameController flow', () => {
       totalScore: 0,
       isResolving: false,
       zenEndPending: false,
+      homePending: false,
       level: 1,
       levelComplete: false,
       levelEndSave: null,
@@ -1077,6 +1078,26 @@ describe('gameController flow', () => {
     expect(dom.gameBoard.querySelectorAll('[data-special]')).toHaveLength(0);
   });
 
+  test.each([
+    ['a blank string tile', ''],
+    ['a blank tile object', { symbol: '', special: null }],
+  ])('continueGame makes a fresh board when a saved board contains %s', (_name, blankCell) => {
+    const boardState = validBoard('🎻');
+    boardState[2][3] = blankCell;
+
+    storageMock.loadGameProgress.mockReturnValueOnce({
+      ...goodSave(),
+      boardState,
+    });
+    continueGame();
+
+    expect(gameState.level).toBe(2);
+    expect(gameState.lives).toBe(2);
+    expect(gameState.totalScore).toBe(100);
+    expect(storageMock.clearGameProgress).not.toHaveBeenCalled();
+    expect(boardMock.generateGameBoard).toHaveBeenCalled();
+  });
+
   test('restartLevel hides modals and restarts the current level', () => {
     gameState.level = 2;
     dom.gameOverModal.classList.remove('hidden');
@@ -1763,6 +1784,20 @@ describe('gameController flow', () => {
 
       showMenu();
       expect(gameState.zenEndPending).toBe(false);
+    });
+
+    test('goHome, showMenu and startLevel clear homePending', () => {
+      gameState.homePending = true;
+      goHome();
+      expect(gameState.homePending).toBe(false);
+
+      gameState.homePending = true;
+      showMenu();
+      expect(gameState.homePending).toBe(false);
+
+      gameState.homePending = true;
+      startLevel(1);
+      expect(gameState.homePending).toBe(false);
     });
 
     test('ending the zen session and going home invalidate the session so an in-flight swap aborts', () => {
