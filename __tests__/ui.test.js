@@ -308,7 +308,30 @@ describe('UI functions', () => {
   test('updateTimerDisplay updates the timer display element correctly', () => {
     const timerDisplay = document.createElement('div');
     updateTimerDisplay(timerDisplay, 30);
-    expect(timerDisplay.textContent).toBe('Time: 30s');
+    expect(timerDisplay.textContent).toBe('Time: 0:30');
+    updateTimerDisplay(timerDisplay, 90);
+    expect(timerDisplay.textContent).toBe('Time: 1:30');
+    updateTimerDisplay(timerDisplay, 5);
+    expect(timerDisplay.textContent).toBe('Time: 0:05');
+    updateTimerDisplay(timerDisplay, 90.9);
+    expect(timerDisplay.textContent).toBe('Time: 1:30');
+    updateTimerDisplay(timerDisplay, -5);
+    expect(timerDisplay.textContent).toBe('Time: 0:00');
+  });
+
+  test('the timer in index.html starts with the text updateTimerDisplay writes', () => {
+    const html = fs.readFileSync(path.resolve(__dirname, '..', 'index.html'), 'utf8');
+    const page = document.createElement('div');
+    page.innerHTML = html.match(/<div id="timerDisplay"[^>]*>[\s\S]*?<\/div>/)[0];
+    const startingDisplay = page.firstElementChild;
+    const updatedDisplay = document.createElement('div');
+    updateTimerDisplay(updatedDisplay, 0);
+    expect(startingDisplay.textContent).toBe(updatedDisplay.textContent);
+  });
+
+  test('styles/game.css uses tabular figures for #timerDisplay', () => {
+    const css = fs.readFileSync(path.resolve(__dirname, '..', 'styles', 'game.css'), 'utf8');
+    expect(css).toMatch(/#timerDisplay\s*\{[^}]*font-variant-numeric:\s*tabular-nums/);
   });
   
   test('showMenuPage shows menu elements and hides game elements', () => {

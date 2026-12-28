@@ -2,6 +2,7 @@ let showElement;
 let hideElement;
 let announce;
 let formatScore;
+let formatTime;
 let prefersReducedMotion;
 let srAnnouncer;
 
@@ -9,7 +10,7 @@ beforeAll(async () => {
   jest.resetModules();
   document.body.innerHTML = '<div id="sr-announcer" class="sr-only" aria-live="assertive" aria-atomic="true"></div>';
   ({ srAnnouncer } = await import('../src/domElements.js'));
-  ({ showElement, hideElement, announce, formatScore, prefersReducedMotion } = await import('../src/utils.js'));
+  ({ showElement, hideElement, announce, formatScore, formatTime, prefersReducedMotion } = await import('../src/utils.js'));
 });
 
 describe('utils', () => {
@@ -80,6 +81,24 @@ describe('announce', () => {
     expect(formatScore(0)).toBe('0');
     expect(formatScore(1240)).toBe('1,240');
     expect(formatScore(113580)).toBe('113,580');
+  });
+});
+
+describe('formatTime', () => {
+  test.each([
+    [0, '0:00'],
+    [5, '0:05'],
+    [59, '0:59'],
+    [60, '1:00'],
+    [90, '1:30'],
+    [180, '3:00'],
+    [600, '10:00'],
+    [90.9, '1:30'],
+    [5.7, '0:05'],
+    [-5, '0:00'],
+    [-0.5, '0:00'],
+  ])('formats %s seconds as %s', (seconds, expected) => {
+    expect(formatTime(seconds)).toBe(expected);
   });
 });
 

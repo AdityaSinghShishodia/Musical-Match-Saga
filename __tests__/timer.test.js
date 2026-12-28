@@ -34,7 +34,16 @@ describe('timer', () => {
     gameState.timer = 45;
     gameState.timerActive = true;
     startTimer(gameState, timerDisplay, () => {});
-    expect(timerDisplay.textContent).toBe('Time: 45s');
+    expect(timerDisplay.textContent).toBe('Time: 0:45');
+  });
+
+  test('formats timers over a minute as m:ss when started', () => {
+    document.body.innerHTML = '<div id="timer"></div>';
+    const timerDisplay = document.getElementById('timer');
+    gameState.timer = 90;
+    gameState.timerActive = true;
+    startTimer(gameState, timerDisplay, () => {});
+    expect(timerDisplay.textContent).toBe('Time: 1:30');
   });
 
   test('the timer decrements every second when started', (done) => {
@@ -44,7 +53,7 @@ describe('timer', () => {
     startTimer(gameState, timerDisplay, () => {});
     setTimeout(() => {
       expect(gameState.timer).toBe(1);
-      expect(timerDisplay.textContent).toBe('Time: 1s');
+      expect(timerDisplay.textContent).toBe('Time: 0:01');
       done();
     }, 1100);
   });
@@ -58,7 +67,7 @@ describe('timer', () => {
     startTimer(gameState, timerDisplay, handleLevelLose);
     setTimeout(() => {
       expect(handleLevelLose).toHaveBeenCalled();
-      expect(timerDisplay.textContent).toBe('Time: 0s');
+      expect(timerDisplay.textContent).toBe('Time: 0:00');
       done();
     }, 1100);
   });
@@ -70,7 +79,7 @@ describe('timer', () => {
     startTimer(gameState, timerDisplay, () => {});
     setTimeout(() => {
       expect(gameState.timer).toBe(0);
-      expect(timerDisplay.textContent).toBe('Time: 0s');
+      expect(timerDisplay.textContent).toBe('Time: 0:00');
       done();
     }, 1100);
   });
@@ -84,7 +93,7 @@ describe('timer', () => {
     startTimer(gameState, timerDisplay, handleLevelLose);
     setTimeout(() => {
       expect(handleLevelLose).toHaveBeenCalledTimes(1);
-      expect(timerDisplay.textContent).toBe('Time: 0s');
+      expect(timerDisplay.textContent).toBe('Time: 0:00');
       done();
     }, 1100);
   });
@@ -102,7 +111,7 @@ describe('timer', () => {
     gameState.timer = 2;
     startTimer(gameState, timerDisplay, () => {});
     setTimeout(() => {
-      expect(timerDisplay.textContent).toBe('Time: 1s');
+      expect(timerDisplay.textContent).toBe('Time: 0:01');
       done();
     }, 1100);
   });
@@ -309,7 +318,7 @@ describe('pause while the page is hidden', () => {
     expect(pauseTimer(gameState)).toBe(true);
     jest.advanceTimersByTime(20000);
     expect(gameState.timer).toBe(4);
-    expect(display.textContent).toBe('Time: 4s');
+    expect(display.textContent).toBe('Time: 0:04');
     expect(lose).not.toHaveBeenCalled();
   });
 
@@ -331,7 +340,7 @@ describe('pause while the page is hidden', () => {
 
     jest.advanceTimersByTime(1000);
     expect(gameState.timer).toBe(2);
-    expect(display.textContent).toBe('Time: 2s');
+    expect(display.textContent).toBe('Time: 0:02');
   });
 
   test('pausing does not change timerActive', () => {

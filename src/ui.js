@@ -1,4 +1,4 @@
-import { announce, formatScore, prefersReducedMotion } from './utils.js';
+import { announce, formatScore, formatTime, prefersReducedMotion } from './utils.js';
 import {
   gameBoardContainer,
   scoreMovesWrapper,
@@ -165,7 +165,7 @@ export function updateObjectiveCounters(objectiveCountersContainer, objectives, 
 export function updateTimerDisplay(timerDisplay, timer) {
   if (!timerDisplay) { return; }
 
-  timerDisplay.textContent = `Time: ${timer}s`;
+  timerDisplay.textContent = `Time: ${formatTime(timer)}`;
   if (timerDisplay.classList) {
     timerDisplay.classList.toggle('low-time', timer <= 10 && timer > 0);
   }

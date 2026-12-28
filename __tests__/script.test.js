@@ -464,7 +464,7 @@ describe('script.js entry point', () => {
       jest.advanceTimersByTime(10000);
 
       expect(gameState.timer).toBe(13);
-      expect(byId('timerDisplay').textContent).toBe('Time: 13s');
+      expect(byId('timerDisplay').textContent).toBe('Time: 0:13');
 
       setDocumentHidden(false);
       expect(gameState.timer).toBe(13);
@@ -472,7 +472,7 @@ describe('script.js entry point', () => {
       jest.advanceTimersByTime(1000);
 
       expect(gameState.timer).toBe(12);
-      expect(byId('timerDisplay').textContent).toBe('Time: 12s');
+      expect(byId('timerDisplay').textContent).toBe('Time: 0:12');
     });
 
     test('on the home screen, hiding and showing the tab does nothing', () => {
