@@ -114,6 +114,7 @@ describe('trySwap', () => {
       matchCount: 0,
       longestCombo: 0,
       isResolving: false,
+      homePending: false,
       levelComplete: false,
       timerActive: true,
       timerMode: 'normal',

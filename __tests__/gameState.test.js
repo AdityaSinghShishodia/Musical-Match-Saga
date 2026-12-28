@@ -1,6 +1,6 @@
 // gameState.test.js - Unit tests for gameState.js
 // Add your tests here
-import { gameState, resetGameState, resetZenState, isZenMode, setDraggedCell, setTouchStartCell, setTouchStartX, setTouchStartY, setSelectedCell } from '../src/gameState.js';
+import { gameState, resetGameState, resetZenState, isZenMode, invalidateGameSession, setDraggedCell, setTouchStartCell, setTouchStartX, setTouchStartY, setSelectedCell } from '../src/gameState.js';
 
 
 describe('gameState', () => {
@@ -17,6 +17,7 @@ describe('gameState', () => {
     gameState.movesLeft = 0;
     gameState.score = 0;
     gameState.isResolving = false;
+    gameState.homePending = false;
     gameState.level = 1;
     gameState.levelComplete = false;
     gameState.timer = 0;
@@ -220,5 +221,19 @@ describe('zen mode state', () => {
     expect(gameState.movesLeft).toBe(15);
     expect(gameState.timer).toBe(75);
     expect(gameState.objectivesLeft.violin).toBe(5);
+  });
+
+  test('invalidateGameSession, resetGameState and resetZenState clear homePending', () => {
+    gameState.homePending = true;
+    invalidateGameSession();
+    expect(gameState.homePending).toBe(false);
+
+    gameState.homePending = true;
+    resetGameState({ moves: 10, objectives: [], timer: 30 });
+    expect(gameState.homePending).toBe(false);
+
+    gameState.homePending = true;
+    resetZenState();
+    expect(gameState.homePending).toBe(false);
   });
 });

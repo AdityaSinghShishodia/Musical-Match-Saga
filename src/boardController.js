@@ -52,7 +52,7 @@ import {
 } from './domElements.js';
 
 // These will be injected from script.js
-let gameBoard, movesDisplay, scoreDisplay, totalScoreDisplay, matchesDisplay;
+let gameBoard, movesDisplay, scoreDisplay, totalScoreDisplay, matchesDisplay, openConfirmHomeModal;
 
 function isZen() {
   return gameState.mode === 'zen';
@@ -88,6 +88,7 @@ export function setBoardControllerDeps(deps) {
   scoreDisplay = deps.scoreDisplay;
   totalScoreDisplay = deps.totalScoreDisplay;
   matchesDisplay = deps.matchesDisplay;
+  openConfirmHomeModal = deps.openConfirmHomeModal;
 }
 
 function getGroupCells(group, cellGrid) {
@@ -239,8 +240,18 @@ export async function trySwap(sourceCell, targetCell) {
     if (reshuffled) { showShuffleMessage(); }
   } finally {
     gameState.isResolving = false;
-    if (wasZen && gameState.zenEndPending && !isStaleSwap(session)) {
+    const stale = isStaleSwap(session);
+    const endingZen = wasZen && gameState.zenEndPending && !stale;
+    if (endingZen) {
       endZenSession();
+    }
+    if (gameState.homePending && !stale) {
+      gameState.homePending = false;
+      // A result dialog has its own way home, so don't open a second one over it.
+      const keepGoingOpen = Boolean(keepGoingModal && !keepGoingModal.classList.contains('hidden'));
+      if (!gameState.levelComplete && !endingZen && !keepGoingOpen) {
+        openConfirmHomeModal?.();
+      }
     }
   }
 }

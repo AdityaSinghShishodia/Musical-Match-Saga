@@ -384,7 +384,8 @@ describe('match clear, drop, and chain animations', () => {
                 movesLeft: Infinity,
                 matchCount: 0,
                 longestCombo: 0,
-                zenEndPending: false
+                zenEndPending: false,
+                homePending: false
             });
             setCell(3, 0, '🎻');
             setCell(3, 1, '🎻');
@@ -449,7 +450,8 @@ describe('match clear, drop, and chain animations', () => {
                 movesLeft: Infinity,
                 matchCount: 0,
                 longestCombo: 0,
-                zenEndPending: false
+                zenEndPending: false,
+                homePending: false
             });
             setCell(3, 0, '🎻');
             setCell(3, 1, '🎻');

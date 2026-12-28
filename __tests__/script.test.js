@@ -8,11 +8,22 @@
 
 import fs from 'fs';
 import path from 'path';
-import { KEEP_GOING_MOVES } from '../src/constants.js';
+import {
+  BOARD_SIZE,
+  KEEP_GOING_MOVES,
+  SWAP_DURATION_MS,
+  MATCH_CLEAR_DURATION_MS,
+  TILE_DROP_DURATION_MS,
+} from '../src/constants.js';
 
 let canSave;
+let loadGameProgress;
 let gameState;
 let timer;
+let board;
+let trySwap;
+let levelOutcomes;
+let achievements;
 
 jest.mock('../src/storage.js', () => ({
   ...jest.requireActual('../src/storage.js'),
@@ -105,9 +116,13 @@ describe('script.js entry point', () => {
   beforeAll(async () => {
     jest.resetModules();
     loadRealPage();
-    ({ canSave } = await import('../src/storage.js'));
+    ({ canSave, loadGameProgress } = await import('../src/storage.js'));
     ({ gameState } = await import('../src/gameState.js'));
     timer = await import('../src/timer.js');
+    board = await import('../src/board.js');
+    ({ trySwap } = await import('../src/boardController.js'));
+    levelOutcomes = await import('../src/levelOutcomes.js');
+    achievements = await import('../src/achievements.js');
 
     // jsdom renders <dialog>, but does not implement its open/close methods.
     const dialog = byId('confirmRestartGameDialog');
@@ -670,6 +685,358 @@ describe('script.js entry point', () => {
       setDocumentHidden(true);
       window.dispatchEvent(new Event('pagehide'));
       expect(gc.autoSaveProgress).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Home button during a move', () => {
+    function openModals() {
+      return Array.from(document.querySelectorAll('.modal:not(.hidden)')).map((el) => el.id);
+    }
+
+    function closeModals() {
+      document.querySelectorAll('.modal').forEach((el) => el.classList.add('hidden'));
+    }
+
+    function buildCalmBoard() {
+      const gameBoard = byId('gameBoard');
+      gameBoard.innerHTML = '';
+      const pattern = ['🎹', '🎺', '🥁', '🎷', '🎵'];
+      for (let r = 0; r < BOARD_SIZE; r++) {
+        for (let c = 0; c < BOARD_SIZE; c++) {
+          const cell = document.createElement('div');
+          cell.className = 'cell';
+          cell.dataset.row = r;
+          cell.dataset.col = c;
+          gameBoard.appendChild(cell);
+          board.setTileData(cell, board.createTile(pattern[(r * 2 + c) % pattern.length], null));
+        }
+      }
+    }
+
+    function cellAt(row, col) {
+      return byId('gameBoard').children[row * BOARD_SIZE + col];
+    }
+
+    function setCell(row, col, symbol) {
+      board.setTileData(cellAt(row, col), board.createTile(symbol, null));
+    }
+
+    function queueMatch() {
+      setCell(3, 0, '🎻');
+      setCell(3, 1, '🎻');
+      setCell(3, 2, '🥁');
+      setCell(2, 2, '🎻');
+      setCell(1, 2, '🎷');
+      return trySwap(cellAt(2, 2), cellAt(3, 2));
+    }
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+      jest.spyOn(board, 'getSafeSymbol').mockImplementation((grid, row, col) => {
+        const pool = ['🎵', '🎹', '🎺', '🥁', '🎷'];
+        return pool.find((sym) =>
+          sym !== grid[row]?.[col - 1] &&
+          sym !== grid[row]?.[col + 1] &&
+          sym !== grid[row - 1]?.[col] &&
+          sym !== grid[row + 1]?.[col]
+        ) || pool[0];
+      });
+      jest.spyOn(board, 'hasPossibleMoves').mockReturnValue(true);
+      localStorage.clear();
+      levelOutcomes.resetBestScoreAtStart();
+      levelOutcomes.resetFinishedGameRecorded();
+      achievements.resetAchievementsProgress();
+      closeModals();
+      buildCalmBoard();
+      byId('game-board-container').classList.remove('hidden');
+      Object.assign(gameState, {
+        mode: 'levels',
+        sessionId: 1,
+        matchCount: 0,
+        longestCombo: 0,
+        isResolving: false,
+        zenEndPending: false,
+        homePending: false,
+        isTransitioning: false,
+        level: 1,
+        levelComplete: false,
+        levelEndSave: null,
+        timer: 0,
+        timerInterval: null,
+        timerActive: true,
+        timerPaused: false,
+        modalTimerPaused: false,
+        timerMode: 'off',
+        bestTimerMode: 'off',
+        lives: 3,
+        movesLeft: 10,
+        score: 0,
+        totalScore: 0,
+        keepGoingUsed: false,
+        modalWasRunning: false,
+        objectivesLeft: { violin: 20, piano: 20 },
+      });
+    });
+
+    afterEach(() => {
+      if (!isHidden('confirmHomeModal')) {
+        byId('cancelHomeBtn').click();
+      }
+      jest.clearAllTimers();
+      jest.useRealTimers();
+      jest.restoreAllMocks();
+      gc.autoSaveProgress.mockReset();
+      gc.goHome.mockReset();
+      gc.endZenSession.mockReset();
+      timer.stopTimer(gameState);
+      localStorage.clear();
+      levelOutcomes.resetBestScoreAtStart();
+      levelOutcomes.resetFinishedGameRecorded();
+      achievements.resetAchievementsProgress();
+      byId('gameBoard').innerHTML = '';
+      byId('game-board-container').classList.add('hidden');
+      byId('achievementToasts').innerHTML = '';
+      document.querySelectorAll('.win-celebration').forEach((el) => el.remove());
+      closeModals();
+      byId('confirmNextLevelBtn').classList.remove('hidden');
+      Object.assign(gameState, {
+        mode: 'levels',
+        isResolving: false,
+        zenEndPending: false,
+        homePending: false,
+        levelComplete: false,
+        levelEndSave: null,
+        timerActive: false,
+        timerPaused: false,
+        modalTimerPaused: false,
+        timerMode: 'normal',
+        bestTimerMode: 'normal',
+        keepGoingUsed: false,
+        modalWasRunning: false,
+      });
+    });
+
+    test('Home during a winning move lets the win count and opens only Level Complete', async () => {
+      gameState.objectivesLeft = { violin: 3, piano: 0 };
+      const move = queueMatch();
+      await jest.advanceTimersByTimeAsync(SWAP_DURATION_MS);
+
+      byId('homeBtn').click();
+      expect(isHidden('confirmHomeModal')).toBe(true);
+      expect(gameState.homePending).toBe(true);
+      expect(gc.goHome).not.toHaveBeenCalled();
+
+      await jest.advanceTimersByTimeAsync(MATCH_CLEAR_DURATION_MS + TILE_DROP_DURATION_MS);
+      expect(openModals()).toEqual([]);
+
+      await jest.advanceTimersByTimeAsync(250);
+      await move;
+
+      expect(gameState.isResolving).toBe(false);
+      expect(gameState.homePending).toBe(false);
+      expect(gameState.levelComplete).toBe(true);
+      expect(gameState.lives).toBe(3);
+      expect(gameState.score).toBe(190);
+      expect(openModals()).toEqual(['nextLevelModal']);
+      expect(gc.goHome).not.toHaveBeenCalled();
+      expect(loadGameProgress()).toEqual(
+        expect.objectContaining({ level: 2, lives: 3, totalScore: 190 })
+      );
+    });
+
+    test('Home during an ordinary move waits until it finishes, then saves its progress on confirm', async () => {
+      let savedState = null;
+      gc.autoSaveProgress.mockImplementation(() => {
+        savedState = {
+          score: gameState.score,
+          movesLeft: gameState.movesLeft,
+          objectivesLeft: { ...gameState.objectivesLeft },
+        };
+      });
+
+      const move = queueMatch();
+      await jest.advanceTimersByTimeAsync(SWAP_DURATION_MS);
+
+      byId('homeBtn').click();
+      expect(isHidden('confirmHomeModal')).toBe(true);
+      expect(gameState.homePending).toBe(true);
+      expect(gameState.timerActive).toBe(true);
+      expect(gc.autoSaveProgress).not.toHaveBeenCalled();
+      expect(gc.goHome).not.toHaveBeenCalled();
+
+      await jest.advanceTimersByTimeAsync(MATCH_CLEAR_DURATION_MS);
+      expect(isHidden('confirmHomeModal')).toBe(true);
+
+      await jest.advanceTimersByTimeAsync(TILE_DROP_DURATION_MS);
+      await move;
+
+      expect(gameState.isResolving).toBe(false);
+      expect(gameState.homePending).toBe(false);
+      expect(gameState.timerActive).toBe(false);
+      expect(openModals()).toEqual(['confirmHomeModal']);
+      expect(byId('confirmHomeBtn').textContent).toBe('Save and go home');
+      expect(savedState).toEqual({
+        score: 10,
+        movesLeft: 9,
+        objectivesLeft: { violin: 17, piano: 20 },
+      });
+      expect(gc.goHome).not.toHaveBeenCalled();
+
+      byId('confirmHomeBtn').click();
+      expect(isHidden('confirmHomeModal')).toBe(true);
+      expect(gc.goHome).toHaveBeenCalledTimes(1);
+    });
+
+    test('Home during the last move that loses counts the loss once and opens only Level Failed', async () => {
+      gameState.movesLeft = 1;
+      gameState.keepGoingUsed = true;
+      const move = queueMatch();
+      await jest.advanceTimersByTimeAsync(SWAP_DURATION_MS);
+
+      byId('homeBtn').click();
+      expect(isHidden('confirmHomeModal')).toBe(true);
+      expect(gameState.homePending).toBe(true);
+
+      await jest.advanceTimersByTimeAsync(MATCH_CLEAR_DURATION_MS + TILE_DROP_DURATION_MS);
+      await move;
+      await jest.advanceTimersByTimeAsync(1000);
+
+      expect(gameState.isResolving).toBe(false);
+      expect(gameState.homePending).toBe(false);
+      expect(gameState.levelComplete).toBe(true);
+      expect(gameState.lives).toBe(2);
+      expect(openModals()).toEqual(['restartLevelModal']);
+      expect(gc.goHome).not.toHaveBeenCalled();
+      expect(loadGameProgress()).toEqual(
+        expect.objectContaining({ level: 1, lives: 2, score: 0, keepGoingUsed: true })
+      );
+    });
+
+    test('Home during the last move with Keep Going available opens only Keep Going', async () => {
+      gameState.movesLeft = 1;
+      gameState.keepGoingUsed = false;
+      const move = queueMatch();
+      await jest.advanceTimersByTimeAsync(SWAP_DURATION_MS);
+
+      byId('homeBtn').click();
+      expect(isHidden('confirmHomeModal')).toBe(true);
+      expect(gameState.homePending).toBe(true);
+
+      await jest.advanceTimersByTimeAsync(MATCH_CLEAR_DURATION_MS + TILE_DROP_DURATION_MS);
+      await move;
+
+      expect(gameState.isResolving).toBe(false);
+      expect(gameState.homePending).toBe(false);
+      expect(gameState.levelComplete).toBe(false);
+      expect(gameState.lives).toBe(3);
+      expect(gameState.movesLeft).toBe(0);
+      expect(openModals()).toEqual(['keepGoingModal']);
+      expect(gc.goHome).not.toHaveBeenCalled();
+    });
+
+    test('a second Home press during a move changes nothing and opens the dialog once', async () => {
+      const move = queueMatch();
+      await jest.advanceTimersByTimeAsync(SWAP_DURATION_MS);
+
+      byId('homeBtn').click();
+      expect(gameState.homePending).toBe(true);
+      expect(gameState.timerActive).toBe(true);
+      expect(openModals()).toEqual([]);
+
+      await jest.advanceTimersByTimeAsync(MATCH_CLEAR_DURATION_MS);
+      byId('homeBtn').click();
+      expect(gameState.homePending).toBe(true);
+      expect(gameState.timerActive).toBe(true);
+      expect(openModals()).toEqual([]);
+
+      await jest.advanceTimersByTimeAsync(TILE_DROP_DURATION_MS);
+      await move;
+
+      expect(gameState.homePending).toBe(false);
+      expect(openModals()).toEqual(['confirmHomeModal']);
+
+      byId('cancelHomeBtn').click();
+      expect(isHidden('confirmHomeModal')).toBe(true);
+      expect(gameState.timerActive).toBe(true);
+    });
+
+    test('Home during a reverted swap still opens the dialog after the swap finishes', async () => {
+      const move = trySwap(cellAt(0, 0), cellAt(0, 1));
+      await jest.advanceTimersByTimeAsync(100);
+
+      byId('homeBtn').click();
+      expect(isHidden('confirmHomeModal')).toBe(true);
+      expect(gameState.homePending).toBe(true);
+
+      await jest.advanceTimersByTimeAsync(SWAP_DURATION_MS - 100);
+      expect(isHidden('confirmHomeModal')).toBe(true);
+      expect(gameState.isResolving).toBe(true);
+
+      await jest.advanceTimersByTimeAsync(SWAP_DURATION_MS);
+      await move;
+
+      expect(gameState.isResolving).toBe(false);
+      expect(gameState.homePending).toBe(false);
+      expect(gameState.movesLeft).toBe(10);
+      expect(gameState.score).toBe(0);
+      expect(cellAt(0, 0).textContent).toBe('🎹');
+      expect(cellAt(0, 1).textContent).toBe('🎺');
+      expect(gc.autoSaveProgress).not.toHaveBeenCalled();
+      expect(openModals()).toEqual(['confirmHomeModal']);
+    });
+
+    test('Home during a Zen move waits until the move finishes and shows Zen wording', async () => {
+      Object.assign(gameState, {
+        mode: 'zen',
+        movesLeft: Infinity,
+      });
+      const move = queueMatch();
+      await jest.advanceTimersByTimeAsync(SWAP_DURATION_MS);
+
+      byId('homeBtn').click();
+      expect(isHidden('confirmHomeModal')).toBe(true);
+      expect(gameState.homePending).toBe(true);
+      expect(gameState.timerActive).toBe(true);
+
+      await jest.advanceTimersByTimeAsync(MATCH_CLEAR_DURATION_MS + TILE_DROP_DURATION_MS);
+      await move;
+
+      expect(gameState.isResolving).toBe(false);
+      expect(gameState.homePending).toBe(false);
+      expect(gameState.score).toBe(10);
+      expect(gameState.matchCount).toBe(1);
+      expect(gc.autoSaveProgress).not.toHaveBeenCalled();
+      expect(openModals()).toEqual(['confirmHomeModal']);
+      expect(byId('confirmHomeText').textContent).toBe(
+        'Zen mode is not saved, so this session will end.'
+      );
+      expect(byId('confirmHomeBtn').textContent).toBe('Go home');
+    });
+
+    test('Home pressed alongside End session in Zen mode drops Home so only Zen summary opens', async () => {
+      Object.assign(gameState, {
+        mode: 'zen',
+        movesLeft: Infinity,
+      });
+      gc.endZenSession.mockImplementationOnce(() => {
+        gameState.zenEndPending = false;
+        byId('zenSummaryModal').classList.remove('hidden');
+      });
+
+      const move = queueMatch();
+      await jest.advanceTimersByTimeAsync(SWAP_DURATION_MS);
+
+      byId('homeBtn').click();
+      gameState.zenEndPending = true;
+      expect(openModals()).toEqual([]);
+
+      await jest.advanceTimersByTimeAsync(MATCH_CLEAR_DURATION_MS + TILE_DROP_DURATION_MS);
+      await move;
+
+      expect(gameState.isResolving).toBe(false);
+      expect(gameState.homePending).toBe(false);
+      expect(gc.endZenSession).toHaveBeenCalledTimes(1);
+      expect(openModals()).toEqual(['zenSummaryModal']);
     });
   });
 });
