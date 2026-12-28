@@ -973,7 +973,14 @@ describe('gameController flow', () => {
       expect(isOpen(dom.restartLevelModal)).toBe(false);
       expect(gameState.lives).toBe(2);
       expect(gameState.score).toBe(40 + bonus);
-      expect(storageMock.saveLevelStart.mock.calls).toEqual([[2, 2, 100 + bonus, 'normal', expect.any(Object)]]);
+      expect(storageMock.saveLevelStart.mock.calls).toEqual([[{
+        level: 2,
+        lives: 2,
+        totalScore: 100 + bonus,
+        timerMode: 'normal',
+        keepGoingUsed: false,
+        bestScoreAtStart: expect.any(Number),
+      }]]);
       expect(timerMock.startTimer).not.toHaveBeenCalled();
       // The focus stays out of the level behind the dialog.
       expect(document.activeElement).not.toBe(dom.levelDisplay);
@@ -1182,10 +1189,14 @@ describe('gameController flow', () => {
     test('the zero-move repair re-saves the used flag so a reload cannot renew the offer', () => {
       storageMock.loadGameProgress.mockReturnValueOnce({ ...goodSave(), movesLeft: 0, keepGoingUsed: true, bestScoreAtStart: 900 });
       continueGame();
-      expect(storageMock.saveLevelStart).toHaveBeenCalledWith(
-        goodSave().level, goodSave().lives, expect.any(Number), gameState.timerMode,
-        { keepGoingUsed: true, bestScoreAtStart: 900 }
-      );
+      expect(storageMock.saveLevelStart).toHaveBeenCalledWith({
+        level: goodSave().level,
+        lives: goodSave().lives,
+        totalScore: expect.any(Number),
+        timerMode: gameState.timerMode,
+        keepGoingUsed: true,
+        bestScoreAtStart: 900,
+      });
     });
 
     test('continueGame passes the saved best-score baseline to restoreBestScoreAtStart', () => {
@@ -1456,9 +1467,9 @@ describe('gameController flow', () => {
       gameState.levelComplete = true;
       gameState.levelEndSave = { level: 2, lives: 3, totalScore: 940, keepGoingUsed: false, bestScoreAtStart: 900 };
       useThisTab();
-      expect(storageMock.saveLevelStart).toHaveBeenCalledWith(
-        2, 3, 940, gameState.timerMode, { keepGoingUsed: false, bestScoreAtStart: 900 }
-      );
+      expect(storageMock.saveLevelStart).toHaveBeenCalledWith({
+        level: 2, lives: 3, totalScore: 940, timerMode: gameState.timerMode, keepGoingUsed: false, bestScoreAtStart: 900
+      });
       expect(storageMock.saveGameProgress).not.toHaveBeenCalled();
     });
 
@@ -1466,9 +1477,9 @@ describe('gameController flow', () => {
       gameState.levelComplete = true;
       gameState.levelEndSave = { level: 1, lives: 2, totalScore: 500, keepGoingUsed: false, bestScoreAtStart: 900 };
       useThisTab();
-      expect(storageMock.saveLevelStart).toHaveBeenCalledWith(
-        1, 2, 500, gameState.timerMode, { keepGoingUsed: false, bestScoreAtStart: 900 }
-      );
+      expect(storageMock.saveLevelStart).toHaveBeenCalledWith({
+        level: 1, lives: 2, totalScore: 500, timerMode: gameState.timerMode, keepGoingUsed: false, bestScoreAtStart: 900
+      });
       expect(storageMock.saveGameProgress).not.toHaveBeenCalled();
     });
 

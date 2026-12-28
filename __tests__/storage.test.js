@@ -219,7 +219,7 @@ describe('storage.js', () => {
       level: 1, lives: 5, score: 0, totalScore: 0, movesLeft: 10, timer: 30,
       timerMode: 'extra', bestTimerMode: 'off',
     }, []);
-    saveLevelStart(2, 5, 100, 'normal');
+    saveLevelStart({ level: 2, lives: 5, totalScore: 100, timerMode: 'normal' });
 
     expect(loadGameProgress()).toEqual(expect.objectContaining({
       timerMode: 'normal',
@@ -232,7 +232,7 @@ describe('storage.js', () => {
       savedProgress: { level: 1, timerMode: 'extra', timer: 1 },
     }));
 
-    saveLevelStart(1, 2, 0, 'normal');
+    saveLevelStart({ level: 1, lives: 2, totalScore: 0, timerMode: 'normal' });
     expect(loadGameProgress().bestTimerMode).toBe('extra');
   });
 
@@ -267,7 +267,7 @@ describe('storage.js', () => {
   });
 
   test('saveLevelStart writes the best-score baseline it is given, in the same save', () => {
-    expect(saveLevelStart(2, 3, 500, 'normal', { bestScoreAtStart: 900 })).toBe(true);
+    expect(saveLevelStart({ level: 2, lives: 3, totalScore: 500, timerMode: 'normal', bestScoreAtStart: 900 })).toBe(true);
 
     const loaded = loadGameProgress();
     expect(loaded.level).toBe(2);
@@ -283,7 +283,7 @@ describe('storage.js', () => {
   test('saveLevelStart writes the level start and the baseline in a single storage write', () => {
     const setItemSpy = jest.spyOn(Storage.prototype, 'setItem');
 
-    expect(saveLevelStart(1, 3, 100, 'normal', { keepGoingUsed: true, bestScoreAtStart: 42 })).toBe(true);
+    expect(saveLevelStart({ level: 1, lives: 3, totalScore: 100, timerMode: 'normal', keepGoingUsed: true, bestScoreAtStart: 42 })).toBe(true);
 
     const writes = setItemSpy.mock.calls.filter(([key]) => key === 'musicalMatchSaga');
     expect(writes).toHaveLength(1);
@@ -294,7 +294,7 @@ describe('storage.js', () => {
   });
 
   test('saveLevelStart writes keepGoingUsed and bestScoreAtStart from the options object', () => {
-    expect(saveLevelStart(1, 2, 200, 'normal', { keepGoingUsed: true, bestScoreAtStart: 700 })).toBe(true);
+    expect(saveLevelStart({ level: 1, lives: 2, totalScore: 200, timerMode: 'normal', keepGoingUsed: true, bestScoreAtStart: 700 })).toBe(true);
 
     const loaded = loadGameProgress();
     expect(loaded.keepGoingUsed).toBe(true);
@@ -302,24 +302,24 @@ describe('storage.js', () => {
   });
 
   test('saveLevelStart without a baseline leaves the field absent on a fresh save', () => {
-    expect(saveLevelStart(1, 3, 0, 'normal')).toBe(true);
+    expect(saveLevelStart({ level: 1, lives: 3, totalScore: 0, timerMode: 'normal' })).toBe(true);
 
     expect(loadGameProgress()).not.toHaveProperty('bestScoreAtStart');
   });
 
   test('saveLevelStart without a baseline keeps the baseline already stored', () => {
-    saveLevelStart(1, 3, 100, 'normal', { bestScoreAtStart: 900 });
+    saveLevelStart({ level: 1, lives: 3, totalScore: 100, timerMode: 'normal', bestScoreAtStart: 900 });
 
     // The zero-move repair in continueSavedGame() re-saves the level start;
     // that path passes the saved baseline explicitly, and a caller that
     // gives none must not drop the game's baseline either.
-    saveLevelStart(1, 2, 100, 'normal', { keepGoingUsed: true });
+    saveLevelStart({ level: 1, lives: 2, totalScore: 100, timerMode: 'normal', keepGoingUsed: true });
 
     expect(loadGameProgress().bestScoreAtStart).toBe(900);
   });
 
   test('saveGameProgress with an explicit baseline replaces the stored one', () => {
-    saveLevelStart(1, 3, 100, 'normal', { bestScoreAtStart: 900 });
+    saveLevelStart({ level: 1, lives: 3, totalScore: 100, timerMode: 'normal', bestScoreAtStart: 900 });
 
     saveGameProgress(
       { level: 2, lives: 3, score: 0, totalScore: 100, movesLeft: 10, timer: 30, bestScoreAtStart: 300 },
@@ -672,7 +672,7 @@ describe('storage.js', () => {
       expect(
         saveGameProgress({ level: 1, lives: 5, score: 10, totalScore: 10, movesLeft: 9, timer: 30 }, [])
       ).toBe(false);
-      expect(saveLevelStart(1, 5, 0, 'normal')).toBe(false);
+      expect(saveLevelStart({ level: 1, lives: 5, totalScore: 0, timerMode: 'normal' })).toBe(false);
       expect(clearGameProgress()).toBe(false);
 
       expect(setItemSpy).not.toHaveBeenCalled();

@@ -4,7 +4,7 @@
 // imported by gameController, so defining it in gameController would add a
 // circular import (see #118).
 import { showElement, hideElement, announce } from './utils.js';
-import { loadGameProgress, clearGameProgress } from './storage.js';
+import { loadGameProgress, clearGameProgress, saveLevelStart } from './storage.js';
 import * as dom from './domElements.js';
 
 let saveFailureShown = false;
@@ -36,6 +36,10 @@ export function clearProgressOrReport() {
   if (clearGameProgress()) { return true; }
   reportSaveFailureOnce();
   return false;
+}
+
+export function saveLevelStartOrReport(levelStart) {
+  if (!saveLevelStart(levelStart)) { reportSaveFailureOnce(); }
 }
 
 // Lets tests show the notice again after a previous test already showed it.

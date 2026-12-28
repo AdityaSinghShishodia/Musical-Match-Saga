@@ -1,9 +1,9 @@
 // levelOutcomes.js - Handles win/lose outcomes for levels
 import { gameState, clearSelectedCell } from './gameState.js';
 import { LEVELS } from './levels.js';
-import { getHighScore, saveHighScore, saveHighestLevel, saveLevelStart, addLeaderboardEntry } from './storage.js';
+import { getHighScore, saveHighScore, saveHighestLevel, addLeaderboardEntry } from './storage.js';
 import { announce, formatScore, prefersReducedMotion } from './utils.js';
-import { reportSaveFailureOnce, clearProgressOrReport } from './saveFailureNotice.js';
+import { reportSaveFailureOnce, clearProgressOrReport, saveLevelStartOrReport } from './saveFailureNotice.js';
 import { stopTimer } from './timer.js';
 import { MOVE_BONUS, TIME_BONUS, TIMER_MODES } from './constants.js';
 import { updateLivesDisplay, updateScoreDisplay, updateTotalScoreDisplay } from './ui.js';
@@ -225,10 +225,11 @@ export function handleLevelWin() {
     // Save before showing the modal, so leaving now resumes the next level.
     // Keep the live state on the completed level until Next Level is pressed.
     if (!saveHighestLevel(gameState.level).saved) { reportSaveFailureOnce(); }
-    if (!saveLevelStart(gameState.level + 1, gameState.lives, gameState.totalScore, gameState.timerMode, { bestScoreAtStart })) { reportSaveFailureOnce(); }
+    const levelStart = { level: gameState.level + 1, lives: gameState.lives, totalScore: gameState.totalScore, keepGoingUsed: false, bestScoreAtStart };
+    saveLevelStartOrReport({ ...levelStart, timerMode: gameState.timerMode });
     // Remember what the result dialog saved, so useThisTab() can re-apply it;
     // autoSaveProgress() does nothing once levelComplete is true.
-    gameState.levelEndSave = { level: gameState.level + 1, lives: gameState.lives, totalScore: gameState.totalScore, keepGoingUsed: false, bestScoreAtStart };
+    gameState.levelEndSave = levelStart;
 
     // Show next level modal and ensure Next Level button is visible
     if (nextLevelTitle) {
@@ -308,10 +309,11 @@ export function handleLevelLose(restartContainer, restartBtn, nextLevelBtn) {
     resetFinishedGameRecorded();
     rememberBestScore();
 
-    if (!saveLevelStart(gameState.level, gameState.lives, gameState.totalScore, gameState.timerMode, { keepGoingUsed: gameState.keepGoingUsed, bestScoreAtStart })) { reportSaveFailureOnce(); }
+    const levelStart = { level: gameState.level, lives: gameState.lives, totalScore: gameState.totalScore, keepGoingUsed: gameState.keepGoingUsed === true, bestScoreAtStart };
+    saveLevelStartOrReport({ ...levelStart, timerMode: gameState.timerMode });
     // Remember what the result dialog saved, so useThisTab() can re-apply it;
     // autoSaveProgress() does nothing once levelComplete is true.
-    gameState.levelEndSave = { level: gameState.level, lives: gameState.lives, totalScore: gameState.totalScore, keepGoingUsed: gameState.keepGoingUsed === true, bestScoreAtStart };
+    gameState.levelEndSave = levelStart;
 
     // Toggle UI elements for restart
     if (restartContainer) {
