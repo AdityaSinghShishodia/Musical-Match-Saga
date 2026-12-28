@@ -11,14 +11,14 @@ import {
   updateTimerDisplay,
   updateTotalScoreDisplay
 } from './ui.js';
-import { getHighScore, getHighestLevel, loadGameProgress, saveGameProgress, saveLevelStart, canSave, saveTimerMode, isValidSaveExceptBoard, isValidBoardState, getLeaderboard, hasTutorialCompleted, markTutorialCompleted } from './storage.js';
+import { getHighScore, getHighestLevel, loadGameProgress, saveGameProgress, saveLevelStart, canSave, saveTimerMode, isValidSaveExceptBoard, isValidBoardState, getLeaderboard, hasTutorialCompleted, markTutorialCompleted, isTimerMode, mostGenerousTimerMode } from './storage.js';
 import {
   getSafeSymbol,
   hasPossibleMoves,
   generateGameBoard,
   setTileData
 } from './board.js';
-import { BOARD_SIZE, SYMBOLS, INITIAL_LIVES, TIMER_MODES, DEFAULT_TIMER_MODE, TIMER_MODE_GENEROSITY } from './constants.js';
+import { BOARD_SIZE, SYMBOLS, INITIAL_LIVES, TIMER_MODES, DEFAULT_TIMER_MODE } from './constants.js';
 import { gameState, isZenMode, invalidateGameSession, setSelectedCell, resetGameState, resetZenState } from './gameState.js';
 import { handleLevelWin, handleLevelLose, restoreBestScoreAtStart } from './levelOutcomes.js';
 import { setGameBoardRef, boardEventHandlers } from './boardEventHandlers.js';
@@ -505,19 +505,6 @@ export function leaveForOtherTab() {
 /* -----------------------------------
    TIMER SETTING
 ----------------------------------- */
-
-function isTimerMode(mode) {
-  return Object.prototype.hasOwnProperty.call(TIMER_MODES, mode);
-}
-
-// The more generous of two settings (No timer > Extra time > Normal).
-function mostGenerousTimerMode(a, b) {
-  const aRank = TIMER_MODE_GENEROSITY[a];
-  const bRank = TIMER_MODE_GENEROSITY[b];
-  if (aRank === undefined) {return bRank === undefined ? DEFAULT_TIMER_MODE : b;}
-  if (bRank === undefined) {return a;}
-  return aRank >= bRank ? a : b;
-}
 
 // Remaining time is stored in the units of the mode it was saved under. When
 // a level is continued under a different mode, scale it to the same share of

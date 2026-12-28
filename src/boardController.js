@@ -16,7 +16,7 @@ import {
   clearDropClasses
 } from './board.js';
 import { updateMovesDisplay, updateScoreDisplay, updateObjectiveCounters, updateTotalScoreDisplay } from './ui.js';
-import { gameState, clearSelectedCell } from './gameState.js';
+import { gameState, isZenMode, clearSelectedCell } from './gameState.js';
 import {
   BOARD_SIZE,
   SYMBOLS,
@@ -53,10 +53,6 @@ import {
 
 // These will be injected from script.js
 let gameBoard, movesDisplay, scoreDisplay, totalScoreDisplay, matchesDisplay, openConfirmHomeModal;
-
-function isZen() {
-  return gameState.mode === 'zen';
-}
 
 // A swap captures the session it started in. Navigation (Home) or ending a
 // Zen session invalidates that session while the swap is still awaiting
@@ -180,7 +176,7 @@ function collectSpecialClears(initialCells, initialQueue, cellGrid, allCells, pr
  */
 export async function trySwap(sourceCell, targetCell) {
   // Zen has no move limit, so running out of moves can never block a swap.
-  if (gameState.isTransitioning || gameState.isResolving || gameState.levelComplete || !gameState.timerActive || (!isZen() && gameState.movesLeft <= 0)) { return; }
+  if (gameState.isTransitioning || gameState.isResolving || gameState.levelComplete || !gameState.timerActive || (!isZenMode() && gameState.movesLeft <= 0)) { return; }
   gameState.isResolving = true;
   const session = captureSwapSession();
   const wasZen = session.mode === 'zen';
@@ -346,7 +342,7 @@ async function swapAndCheckMatch(sourceCell, targetCell, session) {
   // move limit to spend). Use the mode captured at swap start: if the
   // session changed, the stale check above already returned, and a Zen
   // swap must never spend the new session's moves.
-  if (session ? session.mode !== 'zen' : !isZen()) {
+  if (session ? session.mode !== 'zen' : !isZenMode()) {
     gameState.movesLeft = Math.max(0, gameState.movesLeft - 1);
     updateMovesDisplay(movesDisplay, gameState.movesLeft);
   }
@@ -518,7 +514,7 @@ async function resolveAllMatchesAndDrop(swapContext, session) {
   let chainCount = 0;
   let reshuffled = false;
   // Zen has no objectives, so it borrows no level's targets.
-  const config = (session ? session.mode === 'zen' : isZen()) ? { objectives: [] } : getLevelConfig(gameState.level);
+  const config = (session ? session.mode === 'zen' : isZenMode()) ? { objectives: [] } : getLevelConfig(gameState.level);
   const matchedCounts = {};
   config.objectives.forEach(obj => { matchedCounts[obj.label] = 0; });
 
@@ -759,7 +755,7 @@ function updateScoreAndObjectives(scoreGained, matchedCounts, config, { announce
   if (matchesDisplay) {
     matchesDisplay.textContent = `Matches: ${gameState.matchCount || 0}`;
   }
-  if (isZen()) {
+  if (isZenMode()) {
     // Score and the match count are all Zen tracks: no objectives to move.
     return;
   }
@@ -781,7 +777,7 @@ function updateScoreAndObjectives(scoreGained, matchedCounts, config, { announce
  * @returns {boolean}
  */
 function checkWinCondition(config) {
-  if (isZen()) { return false; }
+  if (isZenMode()) { return false; }
   return config.objectives.every(obj => gameState.objectivesLeft?.[obj.label] === 0);
 }
 
