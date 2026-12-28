@@ -173,12 +173,12 @@ export function saveHighestLevel(level) {
   return { updated: false, saved: true };
 }
 
-function isTimerMode(mode) {
+export function isTimerMode(mode) {
   return Object.prototype.hasOwnProperty.call(TIMER_MODES, mode);
 }
 
 // The most generous of two settings (No timer > Extra time > Normal).
-function mostGenerousTimerMode(a, b) {
+export function mostGenerousTimerMode(a, b) {
   const aRank = TIMER_MODE_GENEROSITY[a];
   const bRank = TIMER_MODE_GENEROSITY[b];
   if (aRank === undefined) {return bRank === undefined ? DEFAULT_TIMER_MODE : b;}
@@ -349,14 +349,14 @@ export function isValidSaveExceptBoard(save) {
 export function getTimerMode() {
   try {
     const mode = localStorage.getItem(TIMER_MODE_KEY);
-    return Object.prototype.hasOwnProperty.call(TIMER_MODES, mode) ? mode : DEFAULT_TIMER_MODE;
+    return isTimerMode(mode) ? mode : DEFAULT_TIMER_MODE;
   } catch {
     return DEFAULT_TIMER_MODE;
   }
 }
 
 export function saveTimerMode(mode) {
-  if (!Object.prototype.hasOwnProperty.call(TIMER_MODES, mode)) {return false;}
+  if (!isTimerMode(mode)) {return false;}
   try {
     localStorage.setItem(TIMER_MODE_KEY, mode);
     return true;
@@ -392,7 +392,7 @@ function cleanLeaderboardEntry(entry) {
   if (!Number.isInteger(entry.score) || entry.score < 0) {return null;}
   if (!isWholeNumberInRange(entry.level, 1, LEVELS.length)) {return null;}
   if (!isNumberAtLeastZero(entry.date)) {return null;}
-  if (!Object.prototype.hasOwnProperty.call(TIMER_MODES, entry.timerMode)) {return null;}
+  if (!isTimerMode(entry.timerMode)) {return null;}
   return {
     score: entry.score,
     level: entry.level,

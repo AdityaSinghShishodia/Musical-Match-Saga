@@ -20,6 +20,8 @@ jest.mock('../src/levels.js', () => {
 });
 
 jest.mock('../src/storage.js', () => ({
+  isTimerMode: jest.requireActual('../src/storage.js').isTimerMode,
+  mostGenerousTimerMode: jest.requireActual('../src/storage.js').mostGenerousTimerMode,
   getHighScore: jest.fn(() => 0),
   saveHighScore: jest.fn(),
   getHighestLevel: jest.fn(() => 0),
