@@ -1,8 +1,8 @@
 // tutorial.js - Guided tutorial for first-time players
 
-import { announce } from './utils.js';
-import { setTileData } from './board.js';
-import { INITIAL_LIVES, TIMER_MODES, DEFAULT_TIMER_MODE } from './constants.js';
+import { announce, prefersReducedMotion } from './utils.js';
+import { setTileData, createTile } from './board.js';
+import { INITIAL_LIVES, TIMER_MODES, DEFAULT_TIMER_MODE, MATCH_CLEAR_DURATION_MS } from './constants.js';
 import { gameState } from './gameState.js';
 import { getLevelConfig } from './levels.js';
 import { hasTutorialCompleted, markTutorialCompleted, resetTutorialStatus } from './storage.js';
@@ -33,6 +33,17 @@ export function resetTutorialStatusWrapper() {
 
 let previouslyFocusedElement = null;
 let hiddenBackgroundElements = [];
+let pendingClearTimer = null;
+let clearingCells = [];
+
+function cancelPendingClear() {
+  if (pendingClearTimer !== null) {
+    window.clearTimeout(pendingClearTimer);
+    pendingClearTimer = null;
+  }
+  clearingCells.forEach((cell) => cell.classList.remove('matched'));
+  clearingCells = [];
+}
 
 function resolveTimerMode(timerMode) {
   if (timerMode && TIMER_MODES[timerMode]) {
@@ -75,7 +86,7 @@ function buildTutorialSteps(options = {}) {
         'Watch both: running out of moves or time ends the level!',
       highlight: 'moves-timer',
       announcement: 'Watch the moves and timer',
-      keyBindings: ['Tab to reach Swap Highlighted Tiles, then press Enter or Space to activate it']
+      keyBindings: ['Tab to move between controls, Esc to close'],
     };
 
   return [
@@ -87,7 +98,7 @@ function buildTutorialSteps(options = {}) {
         'Try swapping the violin tile next to the piano tile to make a match!',
       highlight: 'swap',
       announcement: 'Swap two adjacent tiles to make a match',
-      keyBindings: ['Tab to move between controls, Enter or Space to swap, Esc to close'],
+      keyBindings: ['Tab to reach Swap Highlighted Tiles, then press Enter or Space to press it, Esc to close'],
     },
     {
       id: 'objectives',
@@ -357,15 +368,46 @@ function showTutorialStep(stepIndex, onComplete, steps) {
     const firstCell = document.querySelector('.cell[data-row="2"][data-col="1"]');
     const secondCell = document.querySelector('.cell[data-row="2"][data-col="2"]');
     const performHighlightedSwap = () => {
-      if (firstCell && secondCell) {
-        const firstSymbol = firstCell.textContent;
-        const secondSymbol = secondCell.textContent;
-        setTileData(firstCell, { symbol: secondSymbol, special: null });
-        setTileData(secondCell, { symbol: firstSymbol, special: null });
-        firstCell.dataset.symbol = secondSymbol;
-        secondCell.dataset.symbol = firstSymbol;
+      if (pendingClearTimer !== null) { return; }
+      if (!firstCell || !secondCell) {
+        advanceStep();
+        return;
       }
-      advanceStep();
+
+      const firstSymbol = firstCell.textContent;
+      const secondSymbol = secondCell.textContent;
+      setTileData(firstCell, { symbol: secondSymbol, special: null });
+      setTileData(secondCell, { symbol: firstSymbol, special: null });
+      firstCell.dataset.symbol = secondSymbol;
+      secondCell.dataset.symbol = firstSymbol;
+
+      // The tutorial's board is fixed: the swap lines up three pianos in column 1.
+      const matchedCells = [1, 2, 3]
+        .map((row) => document.querySelector(`.cell[data-row="${row}"][data-col="1"]`))
+        .filter(Boolean);
+
+      const clearMatchedCells = () => {
+        matchedCells.forEach((cell) => {
+          cell.classList.remove('matched');
+          setTileData(cell, createTile('', null));
+          cell.dataset.symbol = '';
+        });
+      };
+
+      if (prefersReducedMotion()) {
+        clearMatchedCells();
+        advanceStep();
+        return;
+      }
+
+      matchedCells.forEach((cell) => cell.classList.add('matched'));
+      clearingCells = matchedCells;
+      pendingClearTimer = window.setTimeout(() => {
+        pendingClearTimer = null;
+        clearingCells = [];
+        clearMatchedCells();
+        advanceStep();
+      }, MATCH_CLEAR_DURATION_MS);
     };
     const actionBtn = stepContent.querySelector('.tutorial-step-action');
     if (actionBtn) {
@@ -448,6 +490,7 @@ function setupKeyboardNavigation(overlay, skipBtn, onComplete) {
 }
 
 export function hideTutorialOverlay() {
+  cancelPendingClear();
   unhighlightAll();
   restoreBackgroundInert();
   const overlay = document.querySelector('.tutorial-overlay');

@@ -159,6 +159,23 @@
   color: var(--color-primary-dark);
 }
 
+.how-to-play-tutorial-link {
+  background: none;
+  border: none;
+  padding: 0;
+  min-width: 24px;
+  min-height: 24px;
+  color: var(--color-primary-dark);
+  font-size: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.how-to-play-tutorial-link:hover,
+.how-to-play-tutorial-link:focus-visible {
+  text-decoration-thickness: 3px;
+}
+
 .how-to-play-footer {
   text-align: center;
   font-weight: 600;
