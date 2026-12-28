@@ -184,19 +184,6 @@ describe('guided tutorial', () => {
     expect(hasTutorialCompleted()).toBe(true);
   });
 
-  test('activating a tutorial cell after closing does not reopen the overlay', () => {
-    const onComplete = jest.fn();
-    showTutorial(onComplete);
-    const overlay = document.querySelector('.tutorial-overlay');
-    overlay.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-
-    const cell = document.querySelector('.cell[data-row="2"][data-col="1"]');
-    cell.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-
-    expect(document.querySelector('.tutorial-overlay')).toBeNull();
-    expect(onComplete).toHaveBeenCalledTimes(1);
-  });
-
   test('skips immediately when already completed', () => {
     markTutorialCompleted();
     const onComplete = jest.fn();

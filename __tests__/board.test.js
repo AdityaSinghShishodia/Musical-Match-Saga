@@ -4,7 +4,6 @@ import {
   getSafeSymbol,
   readGrid,
   findMatches,
-  findMatchesInGrid,
   getSpecialForMatch,
   createTile,
   getTileData,
@@ -397,7 +396,7 @@ describe('tile data, match shapes, and special pieces', () => {
       ['🎹', '🥁', '🎷', '🎺'],
     ].map(r => r.map(s => createTile(s)));
 
-    const matches = findMatchesInGrid(tGrid);
+    const matches = findMatches(tGrid);
     expect(matches).toHaveLength(2);
     expect(matches.every(m => m.length === 3)).toBe(true);
     expect(matches.every(m => getSpecialForMatch(m) === null)).toBe(true);

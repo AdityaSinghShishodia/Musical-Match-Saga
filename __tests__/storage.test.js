@@ -15,7 +15,6 @@ import {
   loadGameProgress,
   clearGameProgress,
   canSave,
-  isValidSave,
   isValidBoardState,
   isValidSaveExceptBoard,
   getTimerMode,
@@ -294,8 +293,8 @@ describe('storage.js', () => {
     setItemSpy.mockRestore();
   });
 
-  test('saveLevelStart also writes the baseline given as a trailing positional argument', () => {
-    expect(saveLevelStart(1, 2, 200, 'normal', true, 700)).toBe(true);
+  test('saveLevelStart writes keepGoingUsed and bestScoreAtStart from the options object', () => {
+    expect(saveLevelStart(1, 2, 200, 'normal', { keepGoingUsed: true, bestScoreAtStart: 700 })).toBe(true);
 
     const loaded = loadGameProgress();
     expect(loaded.keepGoingUsed).toBe(true);
@@ -386,7 +385,8 @@ describe('storage.js', () => {
     spy.mockRestore();
   });
 
-  describe('isValidSave', () => {
+  describe('isValidSaveExceptBoard and isValidBoardState', () => {
+    const isValidWholeSave = (save) => isValidSaveExceptBoard(save) && isValidBoardState(save.boardState);
     const goodSave = () => {
       const objectives = {};
       LEVELS[0].objectives.forEach((o) => { objectives[o.label + 'Left'] = o.count; });
@@ -403,19 +403,19 @@ describe('storage.js', () => {
     };
 
     test('accepts a good save, including empty cells and special tile objects', () => {
-      expect(isValidSave(goodSave())).toBe(true);
+      expect(isValidWholeSave(goodSave())).toBe(true);
       const save = goodSave();
       save.boardState[2][2] = '';
       save.boardState[0][0] = { symbol: '🎻', special: 'row-clear' };
       save.boardState[0][1] = { symbol: '🎹', special: null };
-      expect(isValidSave(save)).toBe(true);
+      expect(isValidWholeSave(save)).toBe(true);
     });
 
     test('rejects an empty tile that has a special', () => {
       const save = goodSave();
       save.boardState[0][0] = { symbol: '', special: 'row-clear' };
       expect(isValidBoardState(save.boardState)).toBe(false);
-      expect(isValidSave(save)).toBe(false);
+      expect(isValidWholeSave(save)).toBe(false);
     });
 
     test('rejects tile objects with unknown symbol or unknown special', () => {
@@ -432,13 +432,13 @@ describe('storage.js', () => {
       const save = goodSave();
       save.boardState[0][0] = { symbol: '', special: 'row-clear' };
       expect(isValidBoardState(save.boardState)).toBe(false);
-      expect(isValidSave(save)).toBe(false);
+      expect(isValidWholeSave(save)).toBe(false);
     });
 
     test('rejects things that are not saves', () => {
-      expect(isValidSave(null)).toBe(false);
-      expect(isValidSave('save')).toBe(false);
-      expect(isValidSave([])).toBe(false);
+      expect(isValidSaveExceptBoard(null)).toBe(false);
+      expect(isValidSaveExceptBoard('save')).toBe(false);
+      expect(isValidSaveExceptBoard([])).toBe(false);
     });
 
     test.each([
@@ -460,7 +460,7 @@ describe('storage.js', () => {
     ])('rejects a save with %s', (_name, damage) => {
       const save = goodSave();
       damage(save);
-      expect(isValidSave(save)).toBe(false);
+      expect(isValidWholeSave(save)).toBe(false);
       expect(isValidSaveExceptBoard(save)).toBe(false);
     });
 
@@ -474,7 +474,7 @@ describe('storage.js', () => {
       const save = goodSave();
       save.boardState = board;
       expect(isValidBoardState(board)).toBe(false);
-      expect(isValidSave(save)).toBe(false);
+      expect(isValidWholeSave(save)).toBe(false);
       expect(isValidSaveExceptBoard(save)).toBe(true);
     });
   });
