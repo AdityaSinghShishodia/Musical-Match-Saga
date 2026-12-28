@@ -3,7 +3,7 @@
 import { setBoardControllerDeps } from './boardController.js';
 import { showElement, hideElement, announce } from './utils.js';
 import { updateMovesDisplay } from './ui.js';
-import { gameState, isZenMode } from './gameState.js';
+import { gameState, isZenMode, setTouchStartCell } from './gameState.js';
 import { pauseTimerForModal, resumeTimerAfterModal, pauseTimer, resumeTimer } from './timer.js';
 import * as dom from './domElements.js';
 import {
@@ -305,6 +305,12 @@ function bindEvents() {
       resumeTimerAfterModal(gameState, wasRunning, restartTimerForLevel);
     });
   }
+
+  // The tiles only hear about fingers that land on them. A second finger
+  // anywhere else makes it a pinch too, so the first one's tile is forgotten.
+  document.addEventListener('touchstart', (event) => {
+    if (event.touches.length > 1) { setTouchStartCell(null); }
+  }, { passive: true });
 }
 
 

@@ -192,6 +192,45 @@ describe('handleTouchStart', () => {
     expect(gameState.touchStartX).toBeNull();
     expect(gameState.touchStartY).toBeNull();
   });
+
+  test('ignores a second finger and clears the first finger', () => {
+    const cell = document.createElement('div');
+    cell.classList.add('cell');
+    document.elementFromPoint = jest.fn().mockReturnValue(cell);
+
+    handleTouchStart({ touches: [{ clientX: 100, clientY: 200 }] }, gameState, setTouchStartCell, setTouchStartX, setTouchStartY);
+    expect(gameState.touchStartCell).toBe(cell);
+    document.elementFromPoint.mockClear();
+
+    handleTouchStart(
+      { touches: [{ clientX: 100, clientY: 200 }, { clientX: 180, clientY: 260 }] },
+      gameState,
+      setTouchStartCell,
+      setTouchStartX,
+      setTouchStartY
+    );
+    expect(gameState.touchStartCell).toBeNull();
+    expect(document.elementFromPoint).not.toHaveBeenCalled();
+  });
+
+  test('clears the first finger when the board is locked', () => {
+    const cell = document.createElement('div');
+    cell.classList.add('cell');
+    document.elementFromPoint = jest.fn().mockReturnValue(cell);
+
+    handleTouchStart({ touches: [{ clientX: 100, clientY: 200 }] }, gameState, setTouchStartCell, setTouchStartX, setTouchStartY);
+    expect(gameState.touchStartCell).toBe(cell);
+
+    gameState.isResolving = true;
+    handleTouchStart(
+      { touches: [{ clientX: 100, clientY: 200 }, { clientX: 180, clientY: 260 }] },
+      gameState,
+      setTouchStartCell,
+      setTouchStartX,
+      setTouchStartY
+    );
+    expect(gameState.touchStartCell).toBeNull();
+  });
 });
 
 describe('handleTouchEnd', () => {
@@ -309,6 +348,52 @@ describe('handleTouchEnd', () => {
     gameState.isResolving = false;
     await handleTouchEnd(event, gameState, null, 100, 100, setTouchStartCell, 3, board, trySwap);
     expect(trySwap).not.toHaveBeenCalled();
+  });
+
+  test('ignores a pinch on the board when both fingers lift and allows a later swipe', async () => {
+    const board = buildBoard(3);
+    const cells = Array.from(board.querySelectorAll('.cell'));
+    const trySwap = jest.fn().mockResolvedValue();
+    document.elementFromPoint = jest.fn().mockReturnValue(cells[0]);
+
+    handleTouchStart({ touches: [{ clientX: 100, clientY: 100 }] }, gameState, setTouchStartCell, setTouchStartX, setTouchStartY);
+    handleTouchStart(
+      { touches: [{ clientX: 100, clientY: 100 }, { clientX: 180, clientY: 180 }] },
+      gameState,
+      setTouchStartCell,
+      setTouchStartX,
+      setTouchStartY
+    );
+
+    const firstLift = {
+      touches: [{ clientX: 180, clientY: 180 }],
+      changedTouches: [{ clientX: 200, clientY: 100 }],
+      preventDefault: jest.fn(),
+    };
+    await handleTouchEnd(firstLift, gameState, gameState.touchStartCell, gameState.touchStartX, gameState.touchStartY, setTouchStartCell, 3, board, trySwap);
+
+    const secondLift = {
+      touches: [],
+      changedTouches: [{ clientX: 260, clientY: 180 }],
+      preventDefault: jest.fn(),
+    };
+    await handleTouchEnd(secondLift, gameState, gameState.touchStartCell, gameState.touchStartX, gameState.touchStartY, setTouchStartCell, 3, board, trySwap);
+
+    expect(trySwap).not.toHaveBeenCalled();
+    expect(firstLift.preventDefault).not.toHaveBeenCalled();
+    expect(secondLift.preventDefault).not.toHaveBeenCalled();
+    expect(gameState.touchStartCell).toBeNull();
+
+    handleTouchStart({ touches: [{ clientX: 100, clientY: 100 }] }, gameState, setTouchStartCell, setTouchStartX, setTouchStartY);
+    const swipeEvent = {
+      touches: [],
+      changedTouches: [{ clientX: 200, clientY: 100 }],
+      preventDefault: jest.fn(),
+    };
+    await handleTouchEnd(swipeEvent, gameState, gameState.touchStartCell, gameState.touchStartX, gameState.touchStartY, setTouchStartCell, 3, board, trySwap);
+
+    expect(trySwap).toHaveBeenCalledTimes(1);
+    expect(trySwap).toHaveBeenCalledWith(cells[0], cells[1]);
   });
 });
 

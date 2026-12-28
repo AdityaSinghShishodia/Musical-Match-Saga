@@ -77,7 +77,7 @@
   padding: var(--board-padding);
   box-sizing: border-box;
   position: relative;
-  touch-action: none;
+  touch-action: pinch-zoom;
   user-select: none;
   -webkit-user-select: none;
   background-color: var(--board-bg);
@@ -134,7 +134,7 @@ body:has(.container.game-active) .site-footer {
   align-items: center;
   box-sizing: border-box;
   font-size: clamp(12px, 3.2cqmin, 24px);
-  touch-action: none;
+  touch-action: pinch-zoom;
   cursor: pointer;
   border-radius: 16px;
   border: 1.5px solid var(--tile-border);
