@@ -124,110 +124,6 @@ function buildTutorialSteps(options = {}) {
   ];
 }
 
-function insertTutorialStyles() {
-  if (document.querySelector('style#tutorial-styles')) { return; }
-
-  const style = document.createElement('style');
-  style.id = 'tutorial-styles';
-  style.textContent = `
-    .tutorial-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.4);
-      z-index: 1000;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .tutorial-step {
-      background: white;
-      padding: 24px;
-      border-radius: 16px;
-      max-width: 500px;
-      width: 90%;
-      max-height: 80vh;
-      overflow-y: auto;
-      position: relative;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
-      z-index: 1001;
-    }
-
-    .tutorial-step-title {
-      margin: 0 0 16px;
-      font-size: 1.25rem;
-      font-weight: 700;
-      color: #2d1b69;
-    }
-
-    .tutorial-step-desc {
-      margin: 0 0 24px;
-      line-height: 1.5;
-      color: #333;
-      font-size: 0.95rem;
-    }
-
-    .tutorial-step-keys {
-      margin: 0 0 20px;
-      font-size: 0.85rem;
-      color: #666;
-    }
-
-    .tutorial-step-skip {
-      position: absolute;
-      top: 8px;
-      right: 8px;
-      background: none;
-      border: none;
-      color: #666;
-      font-size: 0.85rem;
-      cursor: pointer;
-      padding: 4px 8px;
-      border-radius: 4px;
-    }
-
-    .tutorial-step-skip:hover {
-      background: #f0f0f0;
-    }
-
-    .tutorial-hint {
-      background: #e8deff;
-      border: 2px solid #b9a8e8;
-      border-radius: 16px;
-      padding: 8px 12px;
-      margin: 8px 0;
-      font-size: 0.85rem;
-    }
-
-    .tutorial-close {
-      position: absolute;
-      top: 8px;
-      right: 8px;
-      width: 24px;
-      height: 24px;
-      background: none;
-      border: none;
-      cursor: pointer;
-      font-size: 1.2rem;
-      color: #666;
-    }
-
-    .tutorial-close:hover {
-      color: #2d1b69;
-    }
-
-    .tutorial-highlight {
-      border: 2px solid #2d1b69 !important;
-    }
-  `;
-  document.head.appendChild(style);
-}
-
-function removeTutorialStyles() {
-  document.querySelector('style#tutorial-styles')?.remove();
-}
-
 function highlightElement(selector, className = 'tutorial-highlight') {
   const el = document.querySelector(selector);
   if (el) {
@@ -276,7 +172,6 @@ function restorePreviousFocus() {
 
 function showTutorialStep(stepIndex, onComplete, steps) {
   hideTutorialOverlay();
-  insertTutorialStyles();
 
   const activeSteps = steps || buildTutorialSteps();
   const step = activeSteps[stepIndex];
@@ -301,7 +196,8 @@ function showTutorialStep(stepIndex, onComplete, steps) {
 
   // Create the overlay and step content
   const overlay = document.createElement('div');
-  overlay.className = 'tutorial-overlay';
+  overlay.className = 'tutorial-overlay modal';
+  overlay.classList.toggle('tutorial-overlay--swap', step.highlight === 'swap');
   overlay.setAttribute('role', 'dialog');
   overlay.setAttribute('aria-modal', 'true');
   overlay.setAttribute('aria-labelledby', `tutorial-step-title-${stepIndex}`);
@@ -311,7 +207,7 @@ function showTutorialStep(stepIndex, onComplete, steps) {
   // Close button
   const closeBtn = document.createElement('button');
   closeBtn.type = 'button';
-  closeBtn.className = 'tutorial-close';
+  closeBtn.className = 'tutorial-close close';
   closeBtn.setAttribute('aria-label', 'Close tutorial');
   closeBtn.innerHTML = '×';
   closeBtn.addEventListener('click', () => {
@@ -322,7 +218,7 @@ function showTutorialStep(stepIndex, onComplete, steps) {
 
   // Step content
   const stepContent = document.createElement('div');
-  stepContent.className = 'tutorial-step';
+  stepContent.className = 'tutorial-step modal-content';
   stepContent.setAttribute('id', `tutorial-step-${stepIndex}`);
 
   // Key bindings
@@ -333,17 +229,20 @@ function showTutorialStep(stepIndex, onComplete, steps) {
   const actionHtml = step.highlight === 'swap'
     ? '<button type="button" class="tutorial-step-action">Swap Highlighted Tiles</button>'
     : '';
+  const skipLabel = stepIndex === activeSteps.length - 1 ? 'Start playing' : 'Skip';
 
   stepContent.innerHTML = `
     <h2 id="tutorial-step-title-${stepIndex}" class="tutorial-step-title">${step.title}</h2>
     <p id="tutorial-step-desc-${stepIndex}" class="tutorial-step-desc">${step.description}</p>
     <p class="tutorial-step-keys">Keyboard: ${keysHtml}</p>
-    ${actionHtml}
-    <button type="button" class="tutorial-step-skip">Skip</button>
+    <div class="modal-actions">
+      ${actionHtml}
+      <button type="button" class="tutorial-step-skip">${skipLabel}</button>
+    </div>
   `;
 
+  stepContent.appendChild(closeBtn);
   overlay.appendChild(stepContent);
-  overlay.appendChild(closeBtn);
   document.body.appendChild(overlay);
   markBackgroundInert(overlay);
 
@@ -497,7 +396,6 @@ export function hideTutorialOverlay() {
   if (overlay) {
     overlay.remove();
   }
-  removeTutorialStyles();
 }
 
 function hideTutorial() {
