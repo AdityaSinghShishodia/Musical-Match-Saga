@@ -58,6 +58,11 @@ describe('Windows high-contrast styles (#645)', () => {
     expect(forced).toMatch(/\.save-failed-notice,[\s\S]*border:\s*2px solid CanvasText;/);
   });
 
+  test('menu buttons get a border in forced-colors mode', () => {
+    const forced = forcedColorsBlock(homeCss);
+    expect(forced).toMatch(/\.home-menu-button,[^{}]*\{[^}]*border:\s*2px solid ButtonText;/);
+  });
+
   test('Home and End session buttons keep an edge in forced-colors mode', () => {
     const forced = forcedColorsBlock(gameCss);
     expect(forced).toMatch(/\.home-btn,\s*\n\s*\.zen-end-btn\s*\{[^}]*border:\s*2px solid ButtonText;/);

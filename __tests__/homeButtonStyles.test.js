@@ -15,23 +15,32 @@ function ruleBody(header, source = css) {
 }
 
 describe('home screen button styles (#325) and layout (#601)', () => {
-  test('only Play or Continue is the filled primary action', () => {
+  test('only Play or Continue has a gradient background', () => {
     const main = ruleBody('#playBtn,\n#continueBtn {');
     expect(main).toMatch(/background:\s*linear-gradient/);
     expect(main).toMatch(/color:\s*#fff/);
     expect(main).not.toMatch(/border:/);
 
-    const second = ruleBody('#howToPlayBtn,\n#zenBtn,\n#achievementsBtn,\n#leaderboardBtn {');
-    expect(second).not.toMatch(/linear-gradient/);
-    expect(css).not.toMatch(/#zenBtn\b[^{}]*\{[^}]*linear-gradient/);
+    expect(ruleBody('\n.home-menu-button {')).not.toMatch(/linear-gradient/);
     const restart = ruleBody('#restartGameBtn {');
     expect(restart).not.toMatch(/linear-gradient/);
   });
 
-  test('second-level buttons are outlined like the modal Cancel buttons', () => {
-    const second = ruleBody('#howToPlayBtn,\n#zenBtn,\n#achievementsBtn,\n#leaderboardBtn {');
-    expect(second).toMatch(/background:\s*transparent/);
-    expect(second).toMatch(/border:\s*2px solid var\(--color-primary\)/);
+  test('the other four buttons share one solid purple look', () => {
+    for (const id of ['zenBtn', 'howToPlayBtn', 'achievementsBtn', 'leaderboardBtn']) {
+      expect(html).toContain(`id="${id}" class="home-menu-button"`);
+    }
+    const shared = ruleBody('\n.home-menu-button {');
+    expect(shared).toMatch(/background:\s*var\(--color-primary\)/);
+    expect(shared).toMatch(/color:\s*#fff/);
+    expect(shared).toMatch(/border:\s*none/);
+    expect(shared).toMatch(/border-radius:\s*16px/);
+    expect(shared).toMatch(/font-size:\s*1rem/);
+    expect(shared).toMatch(/min-height:\s*3\.25rem/);
+    expect(shared).toMatch(/box-shadow:\s*0 3px 10px rgba\(88, 73, 199, 0\.25\)/);
+    expect(ruleBody('\n  .home-menu-button:hover {')).toMatch(/background:\s*var\(--color-primary-dark\)/);
+    // An id rule would beat the shared one and give a button its own look
+    expect(css).not.toMatch(/#(?:zenBtn|howToPlayBtn|achievementsBtn|leaderboardBtn)\b[^{}]*\{[^}]*(?:background|color|padding|font-size|max-width):/);
   });
 
   test('restart is a quiet text-style button', () => {
@@ -63,18 +72,17 @@ describe('home screen button styles (#325) and layout (#601)', () => {
     expect(homeLayout).toMatch(/background-repeat:\s*no-repeat/);
     expect(homeLayout).toMatch(/background-color:\s*#e4dcf7/);
     expect(homeLayout).toMatch(/html\.game-page:has\(\.home-active\.container:not\(\.game-active\)\) \{[^}]*height:\s*auto;[^}]*min-height:\s*100%/);
-
-    const soft = ruleBody('.home-active.container:not(.game-active) .home-soft-button {');
-    expect(soft).toMatch(/border:\s*2px solid var\(--color-primary-line\)/);
-    expect(soft).not.toMatch(/linear-gradient/);
   });
 
-  test('uses a shared soft-button class and square action grid', () => {
-    for (const id of ['zenBtn', 'howToPlayBtn', 'achievementsBtn', 'leaderboardBtn']) {
-      expect(html).toMatch(new RegExp('id="' + id + '" class="home-soft-button"'));
-    }
-    expect(css).toMatch(/\.home-actions\s*\{[^}]*grid-template-columns:\s*repeat\(2/);
-    expect(css).toMatch(/\.home-actions \.home-soft-button\s*\{[^}]*aspect-ratio:\s*1/);
+  test('How to Play and Achievements share a full-width row that can wrap', () => {
+    const actions = ruleBody('\n.home-actions {');
+    expect(actions).toMatch(/display:\s*flex/);
+    expect(actions).toMatch(/flex-wrap:\s*wrap/);
+    expect(actions).toMatch(/gap:\s*10px/);
+    expect(actions).toMatch(/width:\s*100%/);
+    const button = ruleBody('.home-actions .home-menu-button {');
+    expect(button).toMatch(/flex:\s*1 1 8\.5rem/);
+    expect(button).toMatch(/min-width:\s*fit-content/);
   });
 
   test('restart stays a button and the description moves into How to Play', () => {
@@ -96,14 +104,14 @@ describe('home screen button styles (#325) and layout (#601)', () => {
   });
 
   test('shared button chrome does not paint every button with a gradient', () => {
-    const shared = ruleBody('#playBtn,\n#howToPlayBtn,\n#zenBtn,\n#leaderboardBtn,\n#continueBtn,\n#restartGameBtn,\n#achievementsBtn {');
+    const shared = ruleBody('#playBtn,\n#restartGameBtn,\n#continueBtn {');
     expect(shared).not.toMatch(/linear-gradient/);
     expect(shared).not.toMatch(/background:/);
   });
 
   test('keeps the shared keyboard focus outline and consistent menu icon size', () => {
     expect(baseCss).toMatch(/button:focus-visible[\s\S]*outline:\s*3px solid var\(--color-primary\)/);
-    const icons = ruleBody('#playBtn .menu-icon,\n#howToPlayBtn .menu-icon,\n#zenBtn .menu-icon,\n#leaderboardBtn .menu-icon,\n#restartGameBtn .menu-icon,\n#achievementsBtn .menu-icon {');
+    const icons = ruleBody('\n.menu-icon {');
     expect(icons).toMatch(/font-size:\s*1\.3em/);
   });
   test('positions Leaderboard below the action grid', () => {
@@ -112,9 +120,7 @@ describe('home screen button styles (#325) and layout (#601)', () => {
     expect(grid[1]).toContain('id="howToPlayBtn"');
     expect(grid[1]).toContain('id="achievementsBtn"');
     expect(grid[1]).not.toContain('leaderboardBtn');
-    expect(ruleBody('.home-active.container:not(.game-active) #leaderboardBtn,')).toMatch(/flex-direction:\s*row/);
-    expect(ruleBody('.home-active.container:not(.game-active) .home-soft-button {')).toMatch(/width:\s*100%/);
-    expect(css).not.toContain('.home-actions .home-soft-button:last-child:nth-child(odd)');
+    expect(ruleBody('\n.home-menu-button {')).toMatch(/width:\s*100%/);
     expect(css).toContain('grid-area: actions;');
     expect(css).toContain('"actions actions"');
     expect(css).toContain('"leaderboard leaderboard"');

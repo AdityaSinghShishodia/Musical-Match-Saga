@@ -214,12 +214,8 @@ h1 {
    ========================= */
  
 #playBtn,
-#howToPlayBtn,
-#zenBtn,
-#leaderboardBtn,
-#continueBtn,
 #restartGameBtn,
-#achievementsBtn {
+#continueBtn {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -252,15 +248,40 @@ h1 {
   color: #fff;
 }
  
-/* Second-level buttons: outlined like the modals' Cancel buttons */
-#howToPlayBtn,
-#zenBtn,
-#achievementsBtn,
-#leaderboardBtn {
-  color: var(--color-primary-dark);
-  background: transparent;
-  border: 2px solid var(--color-primary);
+/* The other menu buttons: solid purple, smaller than Play/Continue */
+.home-menu-button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0.75rem 0.25rem;
+  border: none;
+  border-radius: 16px;
+  background: var(--color-primary);
+  color: #fff;
+  box-shadow: 0 3px 10px rgba(88, 73, 199, 0.25);
+  font-size: 1rem;
   font-weight: 600;
+  box-sizing: border-box;
+  cursor: pointer;
+  transition: background 0.25s, transform 0.12s;
+}
+
+/* Side by side, or one above the other when the text needs the width */
+.home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  width: 100%;
+}
+
+.home-actions .home-menu-button {
+  flex: 1 1 8.5rem;
+  width: auto;
+  min-width: fit-content;
 }
 
 /* Restart Game: a quiet text-style button below the other buttons */
@@ -272,13 +293,12 @@ h1 {
 }
 
 /* Icons */
-#playBtn .menu-icon,
-#howToPlayBtn .menu-icon,
-#zenBtn .menu-icon,
-#leaderboardBtn .menu-icon,
-#restartGameBtn .menu-icon,
-#achievementsBtn .menu-icon {
+.menu-icon {
   font-size: 1.3em;
+}
+
+.home-menu-button .menu-icon {
+  font-size: 1.15em;
 }
  
 
@@ -306,13 +326,10 @@ h1 {
  
 /* Hover — wrapped so a tap on a touch screen cannot leave the lift stuck on */
 @media (hover: hover) {
+  .home-menu-button:hover,
   #playBtn:hover,
-  #howToPlayBtn:hover,
-  #zenBtn:hover,
-  #leaderboardBtn:hover,
   #continueBtn:hover,
-  #restartGameBtn:hover,
-  #achievementsBtn:hover {
+  #restartGameBtn:hover {
     transform: translateY(-2px);
   }
 
@@ -323,13 +340,8 @@ h1 {
     box-shadow: 0 8px 20px rgba(108, 92, 231, 0.4);
   }
 
-  /* Second-level buttons get the modal Cancel hover tint */
-  #howToPlayBtn:hover,
-  #zenBtn:hover,
-  #achievementsBtn:hover,
-  #leaderboardBtn:hover {
-    background: #f0edff;
-    border-color: #8f72dd;
+  .home-menu-button:hover {
+    background: var(--color-primary-dark);
   }
 }
  
@@ -340,10 +352,7 @@ h1 {
   box-shadow: 0 2px 8px rgba(108, 92, 231, 0.25);
 }
 
-#howToPlayBtn:active,
-#zenBtn:active,
-#achievementsBtn:active,
-#leaderboardBtn:active,
+.home-menu-button:active,
 #restartGameBtn:active {
   transform: translateY(0);
 }
@@ -382,12 +391,8 @@ h1 {
   }
  
   #playBtn,
-  #howToPlayBtn,
-  #zenBtn,
-  #leaderboardBtn,
   #continueBtn,
-  #restartGameBtn,
-  #achievementsBtn {
+  #restartGameBtn {
     font-size: 0.95rem;
     padding: 14px 16px;
     border-radius: 12px;
@@ -454,12 +459,8 @@ h1 {
   }
  
   #playBtn,
-  #howToPlayBtn,
-  #zenBtn,
-  #leaderboardBtn,
   #continueBtn,
-  #restartGameBtn,
-  #achievementsBtn {
+  #restartGameBtn {
     max-width: 100%;
     width: 100%;
     font-size: 1rem;
@@ -526,12 +527,8 @@ h1 {
   }
  
   #playBtn,
-  #howToPlayBtn,
-  #zenBtn,
-  #leaderboardBtn,
   #continueBtn,
-  #restartGameBtn,
-  #achievementsBtn {
+  #restartGameBtn {
     max-width: 340px;
     font-size: 1.05rem;
     padding: 16px 32px;
@@ -599,11 +596,7 @@ h1 {
  
 /* Consistent desktop button sizing */
   #playBtn,
-  #howToPlayBtn,
-  #leaderboardBtn,
-  #continueBtn,
-  #achievementsBtn,
-  #zenBtn {
+  #continueBtn {
     width: 100%;
     max-width: 100%;
     min-width: 0;
@@ -678,12 +671,8 @@ h1 {
   /* Subtle hover lift on desktop, hover-capable devices only */
   @media (hover: hover) {
     #playBtn:hover,
-    #howToPlayBtn:hover,
-    #zenBtn:hover,
-    #leaderboardBtn:hover,
     #continueBtn:hover,
-    #restartGameBtn:hover,
-    #achievementsBtn:hover {
+    #restartGameBtn:hover {
       transform: translateY(-3px);
     }
 
@@ -1023,48 +1012,6 @@ body:has(.home-active.container:not(.game-active)) {
   text-decoration: underline;
 }
 
-.home-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  width: min(100%, 280px);
-  margin: 0 auto;
-}
-
-.home-active.container:not(.game-active) .home-soft-button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  width: 100%;
-  min-width: 0;
-  max-width: none;
-  margin: 0;
-  padding: 8px 4px;
-  border: 2px solid var(--color-primary-line);
-  border-radius: 16px;
-  background: #fff;
-  color: var(--color-primary-dark);
-  box-shadow: none;
-  font-size: clamp(0.8rem, 3.4vw, 1rem);
-}
-
-.home-active.container:not(.game-active) #leaderboardBtn,
-.home-active.container:not(.game-active) #zenBtn {
-  flex-direction: row;
-}
-
-.home-actions .home-soft-button {
-  aspect-ratio: 1;
-}
-
-@media (hover: hover) {
-  .home-active.container:not(.game-active) .home-soft-button:hover {
-    background: var(--color-primary-soft);
-  }
-}
-
 .home-active.container:not(.game-active) .timer-setting select:focus-visible,
 .home-active.container:not(.game-active) button:focus-visible {
   outline: 3px solid var(--color-primary-dark);
@@ -1084,6 +1031,7 @@ body:has(.home-active.container:not(.game-active)) {
 /* Continue gradient, so give them a system-colour edge. The home */
 /* selectors are repeated here so this wins over their border: none. */
 @media (forced-colors: active) {
+  .home-menu-button,
   #playBtn,
   #continueBtn,
   .home-active.container:not(.game-active) #playBtn,
