@@ -100,7 +100,7 @@ describe('saving timer on page hide or close', () => {
     document.getElementById('continueBtn').click();
 
     expect(secondBoot.gameState.timer).toBe(expectedTimer);
-    expect(document.getElementById('timerDisplay').textContent).toBe(`Time: ${expectedTimer}s`);
+    expect(document.getElementById('timerDisplay').textContent).toBe('Time: 0:55');
   });
 
   test('firing pagehide mid-level saves the current timer and Continue restores it', () => {
@@ -124,7 +124,7 @@ describe('saving timer on page hide or close', () => {
     document.getElementById('continueBtn').click();
 
     expect(secondBoot.gameState.timer).toBe(expectedTimer);
-    expect(document.getElementById('timerDisplay').textContent).toBe(`Time: ${expectedTimer}s`);
+    expect(document.getElementById('timerDisplay').textContent).toBe('Time: 0:55');
   });
 
   test('hiding or closing during a resolving move saves the timer without replacing the last completed board', () => {

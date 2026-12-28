@@ -22,6 +22,18 @@ export function formatScore(n) {
   return n.toLocaleString('en-GB');
 }
 
+/**
+ * Formats seconds as m:ss, rounding down and clamping negatives to 0:00.
+ * @param {number} seconds
+ * @returns {string}
+ */
+export function formatTime(seconds) {
+  const totalSeconds = Math.max(0, Math.floor(seconds));
+  const minutes = Math.floor(totalSeconds / 60);
+  const remainingSeconds = totalSeconds % 60;
+  return `${minutes}:${String(remainingSeconds).padStart(2, '0')}`;
+}
+
 export function showElement(element) {
   if (element) {
     element.classList.remove('hidden');

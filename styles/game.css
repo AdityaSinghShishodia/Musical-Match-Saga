@@ -866,6 +866,10 @@ body:has(.container.game-active) .site-footer {
   box-sizing: border-box;
 }
 
+#timerDisplay {
+  font-variant-numeric: tabular-nums;
+}
+
 #timerDisplay.low-time {
   background: #c92a2a;
   color: #fff;
