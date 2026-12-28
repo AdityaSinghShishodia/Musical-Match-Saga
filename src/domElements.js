@@ -50,6 +50,8 @@ export const confirmNextLevelBtn = document.getElementById('confirmNextLevelBtn'
 export const nextLevelHomeBtn = document.getElementById('nextLevelHomeBtn');
 export const nextLevelTitle = document.getElementById('nextLevelTitle');
 export const levelScore = document.getElementById('levelScore');
+export const levelBest = document.getElementById('levelBest');
+export const newLevelBest = document.getElementById('newLevelBest');
 
 // How to play modal
 export const howToPlayModal = document.getElementById('howToPlayModal');

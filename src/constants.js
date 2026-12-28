@@ -70,15 +70,6 @@ export const SPECIAL_BONUS = {
 
 export const SPECIAL_TILE_BONUS = 10;
 
-// Animation durations (ms), kept in step with styles/game.css
-export const SWAP_DURATION_MS = 180;
-export const MATCH_CLEAR_DURATION_MS = 200;
-export const TILE_DROP_DURATION_MS = 240;
-export const SPECIAL_LINE_FX_DURATION_MS = 220;
-export const SPECIAL_BOMB_FX_DURATION_MS = 280;
-export const SPECIAL_SPAWN_DURATION_MS = 240;
-export const SHUFFLE_MESSAGE_DURATION_MS = 1500;
-
 // Zen mode score milestones, highest first. After the last one, every 10,000
 // points is a milestone too.
 export const ZEN_MILESTONES = [
@@ -90,3 +81,14 @@ export const ZEN_MILESTONES = [
 export const ZEN_MILESTONE_STEP = 10000;
 // How long the milestone message stays under the top bar.
 export const ZEN_MILESTONE_DURATION_MS = 2000;
+
+// Animation durations (ms), kept in step with styles/game.css
+export const SWAP_DURATION_MS = 180;
+export const MATCH_CLEAR_DURATION_MS = 200;
+export const TILE_DROP_DURATION_MS = 240;
+export const SPECIAL_LINE_FX_DURATION_MS = 220;
+export const SPECIAL_BOMB_FX_DURATION_MS = 280;
+export const SPECIAL_SPAWN_DURATION_MS = 240;
+export const SHUFFLE_MESSAGE_DURATION_MS = 1500;
+export const LEVEL_TILE_DROP_DURATION_MS = 260;
+export const LEVEL_TILE_ROW_DELAY_MS = 40;

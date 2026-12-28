@@ -26,6 +26,9 @@ import {
   SPECIAL_TO_LABEL,
   SPECIAL_BONUS,
   SPECIAL_TILE_BONUS,
+  ZEN_MILESTONES,
+  ZEN_MILESTONE_STEP,
+  ZEN_MILESTONE_DURATION_MS,
   SWAP_DURATION_MS,
   MATCH_CLEAR_DURATION_MS,
   TILE_DROP_DURATION_MS,
@@ -33,9 +36,6 @@ import {
   SPECIAL_BOMB_FX_DURATION_MS,
   SPECIAL_SPAWN_DURATION_MS,
   SHUFFLE_MESSAGE_DURATION_MS,
-  ZEN_MILESTONES,
-  ZEN_MILESTONE_STEP,
-  ZEN_MILESTONE_DURATION_MS,
   KEEP_GOING_MOVES
 } from './constants.js';
 import { wireUpCellEvents } from './events.js';
@@ -380,6 +380,23 @@ const SPECIAL_CLEAR_CLASSES = [
   'special-clearing-bomb'
 ];
 
+const BIG_CLEARS = new Set([SPECIAL_TYPES.COLOR_BOMB, COMBO_CLEARS.BOARD, COMBO_CLEARS.CROSS]);
+
+// Shakes the board, not the page, when a colour bomb goes off or two special
+// pieces are combined. The animation is cancelled if the board is hidden.
+function shakeBoard() {
+  const board = gameBoard;
+  const stopShaking = event => {
+    if (event.target !== board) { return; }
+    board.classList.remove('board-shake');
+    board.removeEventListener('animationend', stopShaking);
+    board.removeEventListener('animationcancel', stopShaking);
+  };
+  board.addEventListener('animationend', stopShaking);
+  board.addEventListener('animationcancel', stopShaking);
+  board.classList.add('board-shake');
+}
+
 function getSpecialFxDuration(activatedSpecials) {
   if (!activatedSpecials.length) { return 0; }
   const hasBomb = activatedSpecials.some(
@@ -675,6 +692,9 @@ async function resolveAllMatchesAndDrop(swapContext, session) {
     const specialTaggedCells = (!reduceMotion && activatedSpecials.length > 0)
       ? applySpecialClearClasses(activatedSpecials, cellGrid, spawnMap)
       : [];
+    if (!reduceMotion && activatedSpecials.some(act => BIG_CLEARS.has(act.special))) {
+      shakeBoard();
+    }
     let spawnLandingCells = [];
 
     try {
