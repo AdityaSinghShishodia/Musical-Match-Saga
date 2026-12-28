@@ -1,7 +1,7 @@
 // levelOutcomes.js - Handles win/lose outcomes for levels
 import { gameState, clearSelectedCell } from './gameState.js';
 import { LEVELS } from './levels.js';
-import { getHighScore, saveHighScore, saveHighestLevel, addLeaderboardEntry } from './storage.js';
+import { getHighScore, saveHighScore, saveHighestLevel, addLeaderboardEntry, saveLevelBest } from './storage.js';
 import { announce, formatScore, prefersReducedMotion } from './utils.js';
 import { reportSaveFailureOnce, clearProgressOrReport, saveLevelStartOrReport } from './saveFailureNotice.js';
 import { stopTimer } from './timer.js';
@@ -20,8 +20,10 @@ import {
     gameOverLevel,
     gameOverModal,
     gameOverNewBest,
+    levelBest,
     levelScore,
     livesDisplay,
+    newLevelBest,
     nextLevelModal,
     nextLevelTitle,
     scoreDisplay,
@@ -193,6 +195,8 @@ export function handleLevelWin() {
     // saved silently: only the final results announce a new best.
     rememberBestScore();
     if (!saveHighScore(gameState.totalScore).saved) { reportSaveFailureOnce(); }
+    const levelBestResult = saveLevelBest(gameState.level, gameState.score);
+    if (!levelBestResult.saved) { reportSaveFailureOnce(); }
 
     if (isFinalLevel) {
         const finalScore = gameState.totalScore;
@@ -241,10 +245,15 @@ export function handleLevelWin() {
         levelScore.textContent = `Score: ${formatScore(gameState.score)}`;
         levelScore.classList.remove('hidden');
     }
+    if (levelBest) {
+        levelBest.textContent = `Level best: ${formatScore(levelBestResult.best)}`;
+        levelBest.classList.remove('hidden');
+    }
+    toggleNewBest(newLevelBest, levelBestResult.isNewBest);
     if (nextLevelModal) { nextLevelModal.classList.remove('hidden'); }
     if (confirmNextLevelBtn) { confirmNextLevelBtn.classList.remove('hidden'); }
     launchWinCelebration(false);
-    announce(`Level ${gameState.level} complete! Score: ${formatScore(gameState.score)}. Ready for the next challenge.`);
+    announce(`Level ${gameState.level} complete! Score: ${formatScore(gameState.score)}.${levelBestResult.isNewBest ? ' New level best!' : ''} Ready for the next challenge.`);
 }
 
 export function handleLevelLose(restartContainer, restartBtn, nextLevelBtn) {

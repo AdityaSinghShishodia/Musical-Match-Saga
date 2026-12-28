@@ -14,8 +14,10 @@ jest.mock('../src/domElements.js', () => new Proxy({}, {
       gameOverLevel: 'gameOverLevel',
       gameOverModal: 'gameOverModal',
       gameOverNewBest: 'gameOverNewBest',
+      levelBest: 'levelBest',
       levelScore: 'levelScore',
       livesDisplay: 'livesDisplay',
+      newLevelBest: 'newLevelBest',
       nextLevelModal: 'nextLevelModal',
       nextLevelTitle: 'nextLevelTitle',
       scoreDisplay: 'scoreDisplay',
@@ -63,7 +65,7 @@ jest.mock('../src/saveFailureNotice.js', () => {
 import { gameState, resetGameState } from '../src/gameState.js';
 import { handleLevelWin, handleLevelLose, resetBestScoreAtStart, restoreBestScoreAtStart, resetFinishedGameRecorded } from '../src/levelOutcomes.js';
 import { LEVELS } from '../src/levels.js';
-import { getHighScore, getHighestLevel, loadGameProgress, saveGameProgress, saveHighScore, saveHighestLevel, isValidSaveExceptBoard, getLeaderboard, LEADERBOARD_KEY } from '../src/storage.js';
+import { getHighScore, getHighestLevel, loadGameProgress, saveGameProgress, saveHighScore, saveHighestLevel, isValidSaveExceptBoard, getLeaderboard, LEADERBOARD_KEY, getLevelBest, saveLevelBest } from '../src/storage.js';
 import { BOARD_SIZE, SYMBOLS, TIMER_MODES, MOVE_BONUS, TIME_BONUS } from '../src/constants.js';
 import { resetSaveFailureNotice } from '../src/saveFailureNotice.js';
 
@@ -110,6 +112,7 @@ describe('levelOutcomes', () => {
     expect(gameState.lives).toBe(3);
     expect(gameState.score).toBe(999);
     expect(getHighScore()).toBe(500);
+    expect(getLevelBest(gameState.level)).toBeNull();
     expect(localStorage.getItem('musicalMatchSaga')).toBe(savedBefore);
     expect(loadGameProgress().score).toBe(40);
   });
@@ -1447,6 +1450,70 @@ describe('levelOutcomes', () => {
       board.innerHTML = '<div class="combo-word" aria-hidden="true">Encore!</div>';
       handleLevelLose(null, null, null);
       expect(board.querySelector('.combo-word')).toBeNull();
+    });
+  });
+
+  describe('level best score', () => {
+    const announced = () => {
+      jest.advanceTimersByTime(60);
+      return document.getElementById('sr-announcer').textContent;
+    };
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+      document.body.innerHTML = `
+        <div id="sr-announcer"></div>
+        <div id="nextLevelModal" class="modal hidden">
+          <h2 id="nextLevelTitle">Level Complete!</h2>
+          <p id="levelScore" class="hidden"></p>
+          <p id="levelBest" class="level-best hidden">Level best: 0</p>
+          <p id="newLevelBest" class="new-best hidden">New level best!</p>
+        </div>`;
+    });
+
+    test('first win saves the level score and shows Level best without New level best', () => {
+      Object.assign(gameState, { level: 1, score: 1200, totalScore: 5000 });
+
+      handleLevelWin();
+
+      expect(getLevelBest(1)).toBe(1200);
+      expect(document.getElementById('levelBest').classList.contains('hidden')).toBe(false);
+      expect(document.getElementById('levelBest').textContent).toBe('Level best: 1,200');
+      expect(document.getElementById('newLevelBest').classList.contains('hidden')).toBe(true);
+      expect(announced()).toBe('Level 1 complete! Score: 1,200. Ready for the next challenge.');
+    });
+
+    test('beating a stored best updates it and shows and announces New level best!', () => {
+      saveLevelBest(2, 1000);
+      Object.assign(gameState, { level: 2, score: 1500, totalScore: 9000 });
+
+      handleLevelWin();
+
+      expect(getLevelBest(2)).toBe(1500);
+      expect(document.getElementById('levelBest').textContent).toBe('Level best: 1,500');
+      expect(document.getElementById('newLevelBest').classList.contains('hidden')).toBe(false);
+      expect(announced()).toBe('Level 2 complete! Score: 1,500. New level best! Ready for the next challenge.');
+    });
+
+    test('a lower score keeps the stored best and hides New level best!', () => {
+      saveLevelBest(2, 2000);
+      document.getElementById('newLevelBest').classList.remove('hidden');
+      Object.assign(gameState, { level: 2, score: 1500, totalScore: 9000 });
+
+      handleLevelWin();
+
+      expect(getLevelBest(2)).toBe(2000);
+      expect(document.getElementById('levelBest').textContent).toBe('Level best: 2,000');
+      expect(document.getElementById('newLevelBest').classList.contains('hidden')).toBe(true);
+      expect(announced()).toBe('Level 2 complete! Score: 1,500. Ready for the next challenge.');
+    });
+
+    test('saves the final level best score using the level score', () => {
+      Object.assign(gameState, { level: LEVELS.length, score: 1250, totalScore: 9000 });
+
+      handleLevelWin();
+
+      expect(getLevelBest(LEVELS.length)).toBe(1250);
     });
   });
 });

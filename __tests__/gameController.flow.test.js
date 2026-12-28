@@ -33,6 +33,7 @@ jest.mock('../src/storage.js', () => ({
   saveTimerMode: jest.fn(() => true),
   getLeaderboard: jest.fn(() => []),
   addLeaderboardEntry: jest.fn(() => ({ rank: 1, saved: true })),
+  saveLevelBest: jest.fn((_level, score) => ({ best: score, isNewBest: false, saved: true })),
   getUnlockedAchievements: jest.fn(() => []),
   saveUnlockedAchievements: jest.fn(() => true),
   canSave: jest.fn(() => true),

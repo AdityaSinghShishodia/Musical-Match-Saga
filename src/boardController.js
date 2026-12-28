@@ -370,6 +370,23 @@ const SPECIAL_CLEAR_CLASSES = [
   'special-clearing-bomb'
 ];
 
+const BIG_CLEARS = new Set([SPECIAL_TYPES.COLOR_BOMB, COMBO_CLEARS.BOARD, COMBO_CLEARS.CROSS]);
+
+// Shakes the board, not the page, when a colour bomb goes off or two special
+// pieces are combined. The animation is cancelled if the board is hidden.
+function shakeBoard() {
+  const board = gameBoard;
+  const stopShaking = event => {
+    if (event.target !== board) { return; }
+    board.classList.remove('board-shake');
+    board.removeEventListener('animationend', stopShaking);
+    board.removeEventListener('animationcancel', stopShaking);
+  };
+  board.addEventListener('animationend', stopShaking);
+  board.addEventListener('animationcancel', stopShaking);
+  board.classList.add('board-shake');
+}
+
 function getSpecialFxDuration(activatedSpecials) {
   if (!activatedSpecials.length) { return 0; }
   const hasBomb = activatedSpecials.some(
@@ -666,6 +683,9 @@ async function resolveAllMatchesAndDrop(swapContext, session) {
     const specialTaggedCells = (!reduceMotion && activatedSpecials.length > 0)
       ? applySpecialClearClasses(activatedSpecials, cellGrid, spawnMap)
       : [];
+    if (!reduceMotion && activatedSpecials.some(act => BIG_CLEARS.has(act.special))) {
+      shakeBoard();
+    }
     let spawnLandingCells = [];
 
     try {

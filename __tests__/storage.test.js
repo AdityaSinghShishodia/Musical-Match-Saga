@@ -22,7 +22,10 @@ import {
   getLeaderboard,
   addLeaderboardEntry,
   LEADERBOARD_KEY,
-  LEADERBOARD_LIMIT
+  LEADERBOARD_LIMIT,
+  getLevelBest,
+  saveLevelBest,
+  LEVEL_BESTS_KEY
 } from '../src/storage.js';
 
 describe('storage.js', () => {
@@ -874,6 +877,63 @@ describe('storage.js', () => {
         expect(getLeaderboard()).toEqual([]);
       } finally {
         spy.mockRestore();
+      }
+    });
+  });
+
+  describe('levelBests', () => {
+    test('saves the first best under its own key without marking it as a new best', () => {
+      expect(LEVEL_BESTS_KEY).toBe('musicalMatchSaga.levelBests');
+      expect(getLevelBest(1)).toBeNull();
+      expect(saveLevelBest(1, 0)).toEqual({ best: 0, isNewBest: false, saved: true });
+      expect(getLevelBest(1)).toBe(0);
+      expect(JSON.parse(localStorage.getItem(LEVEL_BESTS_KEY))).toEqual({ 1: 0 });
+      expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+    });
+
+    test('replaces the best only when the score is higher', () => {
+      expect(saveLevelBest(2, 100)).toEqual({ best: 100, isNewBest: false, saved: true });
+      expect(saveLevelBest(2, 50)).toEqual({ best: 100, isNewBest: false, saved: true });
+      expect(saveLevelBest(2, 100)).toEqual({ best: 100, isNewBest: false, saved: true });
+      expect(saveLevelBest(2, 250)).toEqual({ best: 250, isNewBest: true, saved: true });
+      expect(getLevelBest(2)).toBe(250);
+    });
+
+    test.each([
+      'null',
+      '"abc"',
+      '5',
+      '[]',
+      'invalid json',
+      '{"1":-1,"2":40}',
+      '{"1":12.5,"2":40}',
+      '{"1":"abc","2":40}'
+    ])('ignores damaged stored data: %s', (stored) => {
+      localStorage.setItem(LEVEL_BESTS_KEY, stored);
+      expect(getLevelBest(1)).toBeNull();
+      expect(saveLevelBest(1, 100)).toEqual({ best: 100, isNewBest: false, saved: true });
+      expect(getLevelBest(1)).toBe(100);
+      if (stored.includes('"2":40')) {
+        expect(getLevelBest(2)).toBe(40);
+      }
+    });
+
+    test('handles blocked storage', () => {
+      const setSpy = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new Error('blocked');
+      });
+      try {
+        expect(saveLevelBest(1, 500)).toEqual({ best: 500, isNewBest: false, saved: false });
+      } finally {
+        setSpy.mockRestore();
+      }
+      const getSpy = jest.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+        throw new Error('blocked');
+      });
+      try {
+        expect(getLevelBest(1)).toBeNull();
+      } finally {
+        getSpy.mockRestore();
       }
     });
   });
