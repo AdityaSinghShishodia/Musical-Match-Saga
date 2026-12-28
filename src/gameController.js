@@ -18,7 +18,15 @@ import {
   generateGameBoard,
   setTileData
 } from './board.js';
-import { BOARD_SIZE, SYMBOLS, INITIAL_LIVES, TIMER_MODES, DEFAULT_TIMER_MODE } from './constants.js';
+import {
+  BOARD_SIZE,
+  SYMBOLS,
+  INITIAL_LIVES,
+  TIMER_MODES,
+  DEFAULT_TIMER_MODE,
+  LEVEL_TILE_DROP_DURATION_MS,
+  LEVEL_TILE_ROW_DELAY_MS
+} from './constants.js';
 import { gameState, isZenMode, invalidateGameSession, setSelectedCell, resetGameState, resetZenState } from './gameState.js';
 import { handleLevelWin, handleLevelLose, restoreBestScoreAtStart } from './levelOutcomes.js';
 import { setGameBoardRef, boardEventHandlers } from './boardEventHandlers.js';
@@ -38,33 +46,48 @@ import * as dom from './domElements.js';
 // A fallback also handles animations that are interrupted or never fire.
 let cancelTransition = null;
 
+const SCREEN_FALLBACK_MS = 350;
+// Half a second longer than the drop, as a slow phone can start it late.
+const TILE_DROP_FALLBACK_MS =
+  (BOARD_SIZE - 1) * LEVEL_TILE_ROW_DELAY_MS + LEVEL_TILE_DROP_DURATION_MS + 500;
+
 function cancelLevelTransition() {
   cancelTransition?.();
 }
 
+// 'screen' fades the game screen in, 'level' drops the tiles onto the board
+// and 'start' does both.
 function playLevelTransition(transition, onReady) {
   cancelLevelTransition();
   const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-  const element = transition === 'screen' ? dom.gameBoardContainer : dom.gameBoard;
-  if (!transition || !motion || motion.matches || !element) {
+  const screen = transition === 'level' ? null : dom.gameBoardContainer;
+  const board = transition === 'screen' ? null : dom.gameBoard;
+  if (!transition || !motion || motion.matches || !(board || screen)) {
     onReady();
     return;
   }
 
-  const className = transition === 'screen' ? 'game-entering' : 'level-entering';
-  const cells = transition === 'level' ? Array.from(element.querySelectorAll('.cell')) : [];
+  const cells = board ? Array.from(board.querySelectorAll('.cell')) : [];
+  // The bottom row lands first, so the board fills up.
   cells.forEach((cell, index) => {
-    cell.style.setProperty('--level-tile-delay', `${Math.floor(index / BOARD_SIZE) * 20}ms`);
+    const rowsBelow = BOARD_SIZE - 1 - Math.floor(index / BOARD_SIZE);
+    cell.style.setProperty('--level-tile-delay', `${rowsBelow * LEVEL_TILE_ROW_DELAY_MS}ms`);
   });
 
+  // The tiles take longer than the fade, so wait for them when there are any.
+  const animated = board || screen;
+  const animationName = board ? 'levelTileArrival' : 'levelScreenFade';
+  const stillMoving = new Set(board ? cells : [screen]);
+
   gameState.isTransitioning = true;
-  const fallback = window.setTimeout(finish, 350);
+  const fallback = window.setTimeout(finish, board ? TILE_DROP_FALLBACK_MS : SCREEN_FALLBACK_MS);
 
   function cleanup() {
     window.clearTimeout(fallback);
-    element.removeEventListener('animationend', onAnimationEnd);
+    animated.removeEventListener('animationend', onAnimationEnd);
     motion.removeEventListener?.('change', onMotionChange);
-    element.classList.remove(className);
+    screen?.classList.remove('game-entering');
+    board?.classList.remove('level-entering');
     cells.forEach(cell => cell.style.removeProperty('--level-tile-delay'));
     gameState.isTransitioning = false;
     cancelTransition = null;
@@ -77,7 +100,9 @@ function playLevelTransition(transition, onReady) {
   }
 
   function onAnimationEnd(event) {
-    if (event.target === element && event.animationName === 'levelScreenFade') {finish();}
+    if (event.animationName !== animationName) {return;}
+    stillMoving.delete(event.target);
+    if (stillMoving.size === 0) {finish();}
   }
 
   function onMotionChange(event) {
@@ -85,9 +110,10 @@ function playLevelTransition(transition, onReady) {
   }
 
   cancelTransition = cleanup;
-  element.addEventListener('animationend', onAnimationEnd);
+  animated.addEventListener('animationend', onAnimationEnd);
   motion.addEventListener?.('change', onMotionChange);
-  element.classList.add(className);
+  screen?.classList.add('game-entering');
+  board?.classList.add('level-entering');
 }
 
 function startCountdownWhenReady() {
@@ -648,7 +674,7 @@ function renderTutorialHud(config) {
 }
 
 function startFirstLevel() {
-  startLevel(1, 'screen');
+  startLevel(1, 'start');
   if (otherTabChangePending) {
     otherTabChangePending = false;
     handleSavedGameChangedElsewhere();
@@ -876,7 +902,7 @@ function continueSavedGame() {
   // but only if the keep-going offer was already handled (keepGoingUsed).
   if (savedProgress.movesLeft === 0 && savedProgress.keepGoingUsed) {
     gameState.totalScore = Math.max(0, savedProgress.totalScore - savedProgress.score);
-    startLevel(savedProgress.level, 'screen');
+    startLevel(savedProgress.level, 'start');
     saveLevelStartOrReport({
       level: gameState.level,
       lives: gameState.lives,
@@ -1042,7 +1068,7 @@ export function restartLevel() {
     hideElement(dom.restartLevelModal);
     return;
   }
-  startLevel(gameState.level);
+  startLevel(gameState.level, 'level');
   hideElement(dom.restartLevelModal);
 }
 
