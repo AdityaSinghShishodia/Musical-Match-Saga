@@ -26,14 +26,27 @@ function blockFrom(css, marker) {
 }
 
 describe('responsive style rules that make the game fit different screens', () => {
-  test('sideways phones: landscape media query (max-height 500px) puts stats beside the board', () => {
+  test('sideways phones: landscape media query (max-height 500px, min-width 410px) puts stats beside the board', () => {
     const block = blockFrom(
       gameCss,
-      '@media (orientation: landscape) and (max-height: 500px)'
+      '@media (orientation: landscape) and (max-height: 500px) and (min-width: 410px)'
     );
 
     expect(block).toMatch(/#game-board-container\s*\{[^}]*flex-direction:\s*row/);
     expect(block).toMatch(/#score-moves-wrapper\s*\{/);
+  });
+
+  test('narrow zoomed windows: every sideways query needs a width of at least 410px', () => {
+    const queries = [gameCss, homeCss, modalCss].flatMap(css =>
+      css.match(/@media[^{]*orientation:\s*landscape[^{]*/g) || []
+    );
+
+    expect(queries.length).toBeGreaterThan(0);
+    for (const query of queries) {
+      const minWidth = query.match(/min-width:\s*(\d+)px/);
+      expect(minWidth).not.toBeNull();
+      expect(Number(minWidth[1])).toBeGreaterThanOrEqual(410);
+    }
   });
 
   test('board size: #gameBoard width and height are the same and use both cqmin and the maximum width', () => {

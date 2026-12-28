@@ -1024,7 +1024,9 @@ body:has(.container.game-active) .site-footer {
    MOBILE LANDSCAPE GAME LAYOUT
    ========================= */
 
-@media (orientation: landscape) and (max-height: 500px) {
+/* Narrower than 410px, as at 400% zoom, the tiles beside the stats would be
+   smaller than 24px. The stats then stay above the board and the page scrolls. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 410px) {
   #game-board-container {
     flex-direction: row;
     align-items: stretch;
