@@ -77,14 +77,35 @@ describe('home screen button styles (#325) and layout (#601)', () => {
     expect(css).toMatch(/\.home-actions \.home-soft-button\s*\{[^}]*aspect-ratio:\s*1/);
   });
 
-  test('restart stays a button and the description moves into How to Play', () => {
+  test('restart stays a button and the description sits under the tagline', () => {
     expect(html).toMatch(/<button id="restartGameBtn" class="hidden">Start a new game<\/button>/);
     const dialogIndex = html.indexOf('id="howToPlayModal"');
-    expect(html.slice(dialogIndex)).toContain('class="home-description"');
-    expect(html.slice(0, dialogIndex)).not.toContain('class="home-description"');
+    expect(html.slice(0, dialogIndex)).toContain('class="home-description"');
+    expect(html.slice(dialogIndex)).not.toContain('class="home-description"');
     const restart = ruleBody('.home-active.container:not(.game-active) #restartGameBtn {');
     expect(restart).toMatch(/background:\s*transparent/);
     expect(restart).toMatch(/text-decoration:\s*underline/);
+  });
+
+  test('styles the home title, tagline and description', () => {
+    expect(html).toMatch(/<p class="subtitle">Start your musical match-three adventure!<\/p>/);
+    expect(html).not.toMatch(/<em\b[^>]*class="subtitle"/);
+    expect(html).toMatch(/<p class="subtitle">[\s\S]*?<\/p>\s*<p class="home-description">/);
+
+    const h1 = ruleBody('h1 {');
+    expect(h1).toMatch(/font-size:\s*min\(8vw,\s*2\.75rem\)/);
+    expect(h1).toMatch(/color:\s*var\(--color-primary-dark\)/);
+    expect(ruleBody('.title-text {')).toMatch(/white-space:\s*nowrap/);
+
+    const subtitle = ruleBody('.subtitle {');
+    expect(subtitle).toMatch(/font-size:\s*1rem/);
+    expect(subtitle).toMatch(/font-weight:\s*600/);
+    expect(subtitle).toMatch(/color:\s*var\(--color-primary-dark\)/);
+
+    const description = ruleBody('.home-description {');
+    expect(description).toMatch(/font-size:\s*0\.9rem/);
+    expect(description).toMatch(/font-style:\s*italic/);
+    expect(description).toMatch(/color:\s*#4b4b63/i);
   });
 
   test('keeps stat pills and a visible focus ring', () => {
