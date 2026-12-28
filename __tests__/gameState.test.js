@@ -47,6 +47,13 @@ describe('gameState', () => {
     expect(gameState.touchStartY).toBeNull();
   });
 
+  test('lists the Keep Going and level-end fields with their starting values', () => {
+    jest.isolateModules(() => {
+      const { gameState: fresh } = require('../src/gameState.js');
+      expect(fresh).toMatchObject({ keepGoingUsed: false, levelEndSave: null, modalWasRunning: false });
+    });
+  });
+
   test('setDraggedCell updates draggedCell', () => {
     const cell = { id: 'cell1' };
     setDraggedCell(cell);
