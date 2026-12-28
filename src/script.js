@@ -377,4 +377,16 @@ function init() {
   window.addEventListener('pagehide', saveActiveLevel);
 }
 
-document.addEventListener('DOMContentLoaded', init);
+// loadCheck.js shows the same message when this file doesn't get to run.
+function start() {
+  try {
+    init();
+    document.documentElement.dataset.gameReady = 'true';
+    hideElement(dom.loadError);
+  } catch (error) {
+    console.error('The game could not start:', error);
+    showElement(dom.loadError);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', start);
