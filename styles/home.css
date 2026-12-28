@@ -113,57 +113,51 @@ h1 {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.25rem;
   text-align: center;
   font-family: 'Pacifico', cursive;
-  font-size: clamp(2.4rem, 8vw, 3.4rem);
-  line-height: 1.1;
-  letter-spacing: 1.5px;
-  color: var(--color-primary);
-  margin: 0 auto 24px;
-  padding: 0 12px;
-  width: 100%;
-  box-sizing: border-box;
+  /* The width of the screen limits the size, so the title always fits on one line */
+  font-size: min(8vw, 2.75rem);
+  line-height: 1.25;
+  letter-spacing: normal;
+  color: var(--color-primary-dark);
+  width: max-content;
+  margin: 0;
+  padding: 0;
+}
 
+.title-text {
+  white-space: nowrap;
 }
- 
-.home-active.container h1 {
-  padding-top: 0;
-}
+
 .title-note {
-    font-size: 1.1rem;
-    color: var(--color-primary);
-    text-align: center;
-    margin: 2px auto;
+  font-size: 0.45em;
 }
- 
+
 .subtitle {
   font-size: 1rem;
+  font-weight: 600;
+  font-style: normal;
   color: var(--color-primary-dark);
-  margin: 0 auto 20px;
+  margin: 0;
   text-align: center;
-  font-style: italic;
   letter-spacing: 0.02em;
-  padding: 0 8px;
+  padding: 0;
 }
 
 .home-description {
   box-sizing: border-box;
   width: 100%;
   max-width: 36rem;
-  margin: 0.5rem auto 1rem;
-  padding: 0 1rem;
+  margin: 0 auto;
+  padding: 0;
   text-align: center;
-  line-height: 1.45;
+  font-size: 0.9rem;
+  font-style: italic;
+  color: #4b4b63;
+  line-height: 1.5;
 }
 
-@media (max-width: 360px) {
-  .home-description {
-    margin: 0.4rem auto 0.65rem;
-    font-size: 0.875rem;
-    line-height: 1.35;
-  }
-}
  
 /* =========================
    SCORE DISPLAYS
@@ -213,8 +207,8 @@ h1 {
    BUTTONS
    ========================= */
  
+/* Main action buttons: the one filled main button */
 #playBtn,
-#restartGameBtn,
 #continueBtn {
   display: flex;
   align-items: center;
@@ -222,30 +216,21 @@ h1 {
   gap: 0.7em;
   width: 100%;
   max-width: 360px;
-  padding: 16px 24px;
+  padding: 18px 32px;
   margin: 0 auto;
   border: none;
-  border-radius: 14px;
-  font-size: 1rem;
+  border-radius: 16px;
+  font-size: 1.2rem;
   font-weight: 700;
-  color: var(--color-primary-dark);
+  color: #fff;
+  background: linear-gradient(90deg, #8656f0 0%, var(--color-primary) 100%);
+  box-shadow: 0 6px 20px rgba(108, 92, 231, 0.35);
   cursor: pointer;
   transition: background 0.25s, transform 0.12s, box-shadow 0.2s;
   text-align: center;
   text-decoration: none;
   box-sizing: border-box;
   letter-spacing: 0.02em;
-}
- 
-/* Main action buttons: the one filled main button */
-#playBtn,
-#continueBtn {
-  font-size: 1.2rem;
-  padding: 18px 32px;
-  border-radius: 16px;
-  box-shadow: 0 6px 20px rgba(108, 92, 231, 0.35);
-  background: linear-gradient(90deg, #8656f0 0%, var(--color-primary) 100%);
-  color: #fff;
 }
  
 /* The other menu buttons: solid purple, smaller than Play/Continue */
@@ -284,12 +269,11 @@ h1 {
   min-width: fit-content;
 }
 
-/* Restart Game: a quiet text-style button below the other buttons */
+/* New Game: slightly shorter and set apart at the bottom of the menu */
 #restartGameBtn {
-  color: var(--color-primary-dark);
-  background: transparent;
-  border: none;
-  font-weight: 500;
+  min-height: 44px;
+  padding: 0.5rem 0.25rem;
+  margin-top: 8px;
 }
 
 /* Icons */
@@ -328,8 +312,7 @@ h1 {
 @media (hover: hover) {
   .home-menu-button:hover,
   #playBtn:hover,
-  #continueBtn:hover,
-  #restartGameBtn:hover {
+  #continueBtn:hover {
     transform: translateY(-2px);
   }
 
@@ -352,8 +335,7 @@ h1 {
   box-shadow: 0 2px 8px rgba(108, 92, 231, 0.25);
 }
 
-.home-menu-button:active,
-#restartGameBtn:active {
+.home-menu-button:active {
   transform: translateY(0);
 }
  
@@ -368,19 +350,6 @@ h1 {
     padding-right: 12px;
   }
  
-  h1 {
-    font-size: clamp(1.8rem, 9vw, 2.4rem);
-    margin-bottom: 8px;
-  }
- 
-  .subtitle {
-    font-size: 0.8em;
-    line-height: 1.3;
-    margin: 0 auto 16px;
-    padding: 0;
-    display: block;
-  }
- 
   #highScoreDisplay,
   #highestLevelDisplay {
     font-size: 0.9rem;
@@ -391,8 +360,7 @@ h1 {
   }
  
   #playBtn,
-  #continueBtn,
-  #restartGameBtn {
+  #continueBtn {
     font-size: 0.95rem;
     padding: 14px 16px;
     border-radius: 12px;
@@ -438,17 +406,8 @@ h1 {
   box-sizing: border-box;
 }
  
-  h1 {
-    font-size: clamp(2rem, 10vw, 2.8rem);
-    padding: 0;
-  }
   .title-wrapper {
     padding: 0;
-  }
- 
-  .subtitle {
-    font-size: 0.95em;
-    margin-bottom: 16px;
   }
  
   #highScoreDisplay,
@@ -459,8 +418,7 @@ h1 {
   }
  
   #playBtn,
-  #continueBtn,
-  #restartGameBtn {
+  #continueBtn {
     max-width: 100%;
     width: 100%;
     font-size: 1rem;
@@ -508,16 +466,6 @@ h1 {
     padding: 24px 32px;
   }
  
-  h1 {
-    font-size: clamp(2.4rem, 5vw, 3rem);
-    margin-bottom: 10px;
-  }
- 
-  .subtitle {
-    font-size: 1.1em;
-    margin-bottom: 24px;
-  }
- 
   #highScoreDisplay,
   #highestLevelDisplay {
     width: 70%;
@@ -527,8 +475,7 @@ h1 {
   }
  
   #playBtn,
-  #continueBtn,
-  #restartGameBtn {
+  #continueBtn {
     max-width: 340px;
     font-size: 1.05rem;
     padding: 16px 32px;
@@ -571,19 +518,9 @@ h1 {
     gap: 24px;
   }
  
-  h1 {
-    font-size: 3.2rem;
-    margin-bottom: 12px;
-  }
- 
   .home-active.container:not(.game-active) {
     max-width: 480px;
     padding: clamp(24px, 4vh, 40px) 40px;
-  }
- 
-  .subtitle {
-    font-size: 1.2em;
-    margin-bottom: 28px;
   }
  
   #highScoreDisplay,
@@ -647,17 +584,8 @@ h1 {
     gap: 4px;
   }
 
-  /* Restart button: compact with a subtle border */
   #restartGameBtn {
     grid-area: restart;
-    width: fit-content;
-    max-width: 100%;
-    justify-self: center;
-    padding: 12px 24px;
-    font-size: 1rem;
-    border: 1px solid rgba(255, 255, 255, 0.35);
-    border-radius: 12px;
-    box-sizing: border-box;
   }
  
   .home-bottom {
@@ -671,8 +599,7 @@ h1 {
   /* Subtle hover lift on desktop, hover-capable devices only */
   @media (hover: hover) {
     #playBtn:hover,
-    #continueBtn:hover,
-    #restartGameBtn:hover {
+    #continueBtn:hover {
       transform: translateY(-3px);
     }
 
@@ -740,29 +667,6 @@ h1 {
   .home-active.container:not(.game-active) .title-wrapper {
     padding: 0;
     gap: 10px;
-  }
-
-  .home-active.container:not(.game-active) h1 {
-    margin: 0;
-    padding: 0;
-    font-size: clamp(2.4rem, 4.5vw, 2.8rem);
-    line-height: 1.25;
-    letter-spacing: 0.5px;
-  }
-
-  .home-active.container:not(.game-active) .title-text {
-    min-width: 0;
-    text-wrap: balance;
-  }
-
-  .home-active.container:not(.game-active) .title-note {
-    flex-shrink: 0;
-    margin: 0;
-  }
-
-  .home-active.container:not(.game-active) .subtitle,
-  .home-active.container:not(.game-active) .home-description {
-    margin: 0;
   }
 
   .home-active.container:not(.game-active) .home-bottom {
@@ -931,22 +835,6 @@ body:has(.home-active.container:not(.game-active)) {
   padding-top: 40px;
 }
 
-.home-active.container:not(.game-active) h1 {
-  margin: 0;
-  padding: 0;
-  color: var(--color-primary-dark);
-  font-family: 'Pacifico', cursive;
-  font-size: clamp(1.65rem, 6vw, 2.8rem);
-  letter-spacing: normal;
-}
-
-.home-active.container:not(.game-active) .subtitle {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-style: normal;
-  text-align: center;
-}
-
 .home-active.container:not(.game-active) .home-bottom {
   gap: 14px;
   padding: 0;
@@ -1002,16 +890,6 @@ body:has(.home-active.container:not(.game-active)) {
   box-shadow: 0 6px 20px rgba(108, 92, 231, 0.35);
 }
 
-.home-active.container:not(.game-active) #restartGameBtn {
-  width: auto;
-  padding: 4px 12px;
-  border: none;
-  background: transparent;
-  box-shadow: none;
-  color: var(--color-primary-dark);
-  text-decoration: underline;
-}
-
 .home-active.container:not(.game-active) .timer-setting select:focus-visible,
 .home-active.container:not(.game-active) button:focus-visible {
   outline: 3px solid var(--color-primary-dark);
@@ -1020,11 +898,6 @@ body:has(.home-active.container:not(.game-active)) {
 
 .home-active.container:not(.game-active) .timer-setting {
   margin: 0;
-}
-
-.home-active.container:not(.game-active) .home-description {
-  margin: 0.5rem auto 1rem;
-  padding: 0;
 }
 
 /* Windows high-contrast mode (forced-colors) removes the Play and */

@@ -18,6 +18,8 @@ export const LEADERBOARD_LIMIT = 10;
 // game or a damaged save cannot wipe it.
 export const ZEN_BEST_KEY = 'musicalMatchSaga.zenBest';
 
+export const LEVEL_BESTS_KEY = 'musicalMatchSaga.levelBests';
+
 // Tutorial completion key - kept apart from the game save so starting a new
 // game or a damaged save cannot wipe it. It only needs to persist once.
 export const TUTORIAL_COMPLETED_KEY = 'musicalMatchSaga.tutorialCompleted';
@@ -473,5 +475,42 @@ export function addLeaderboardEntry(entry) {
     return { rank: index >= 0 ? index + 1 : null, saved: true };
   } catch {
     return { rank: null, saved: false };
+  }
+}
+
+function readLevelBests() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(LEVEL_BESTS_KEY)) || {};
+    const bests = {};
+    for (let level = 1; level <= LEVELS.length; level++) {
+      const best = parsed[level];
+      if (Number.isInteger(best) && best >= 0) {bests[level] = best;}
+    }
+    return bests;
+  } catch {
+    return {};
+  }
+}
+
+// The best score of one level, or null if it hasn't been won yet.
+export function getLevelBest(level) {
+  return readLevelBests()[level] ?? null;
+}
+
+// Keeps the score if it's the level's highest. The first score is not a new
+// best, as there was nothing to beat.
+export function saveLevelBest(level, score) {
+  const bests = readLevelBests();
+  const previous = bests[level] ?? null;
+  if (previous !== null && score <= previous) {
+    return { best: previous, isNewBest: false, saved: true };
+  }
+
+  const result = { best: score, isNewBest: previous !== null };
+  try {
+    localStorage.setItem(LEVEL_BESTS_KEY, JSON.stringify({ ...bests, [level]: score }));
+    return { ...result, saved: true };
+  } catch {
+    return { ...result, saved: false };
   }
 }

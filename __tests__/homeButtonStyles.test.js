@@ -19,17 +19,18 @@ describe('home screen button styles (#325) and layout (#601)', () => {
     const main = ruleBody('#playBtn,\n#continueBtn {');
     expect(main).toMatch(/background:\s*linear-gradient/);
     expect(main).toMatch(/color:\s*#fff/);
-    expect(main).not.toMatch(/border:/);
+    expect(main).toMatch(/border:\s*none/);
 
     expect(ruleBody('\n.home-menu-button {')).not.toMatch(/linear-gradient/);
-    const restart = ruleBody('#restartGameBtn {');
+    const restart = ruleBody('\n#restartGameBtn {');
     expect(restart).not.toMatch(/linear-gradient/);
   });
 
-  test('the other four buttons share one solid purple look', () => {
+  test('the other five buttons share one solid purple look', () => {
     for (const id of ['zenBtn', 'howToPlayBtn', 'achievementsBtn', 'leaderboardBtn']) {
       expect(html).toContain(`id="${id}" class="home-menu-button"`);
     }
+    expect(html).toContain('id="restartGameBtn" class="home-menu-button hidden"');
     const shared = ruleBody('\n.home-menu-button {');
     expect(shared).toMatch(/background:\s*var\(--color-primary\)/);
     expect(shared).toMatch(/color:\s*#fff/);
@@ -41,13 +42,19 @@ describe('home screen button styles (#325) and layout (#601)', () => {
     expect(ruleBody('\n  .home-menu-button:hover {')).toMatch(/background:\s*var\(--color-primary-dark\)/);
     // An id rule would beat the shared one and give a button its own look
     expect(css).not.toMatch(/#(?:zenBtn|howToPlayBtn|achievementsBtn|leaderboardBtn)\b[^{}]*\{[^}]*(?:background|color|padding|font-size|max-width):/);
+    expect(css).not.toMatch(/#restartGameBtn\b[^{}]*\{[^}]*(?:background|color|border(?:-radius)?|box-shadow|font-size|max-width|text-decoration|width):/);
   });
 
-  test('restart is a quiet text-style button', () => {
-    const restart = ruleBody('#restartGameBtn {');
-    expect(restart).toMatch(/background:\s*transparent/);
-    expect(restart).toMatch(/border:\s*none/);
+  test('New Game is slightly shorter and set apart at the bottom of the menu', () => {
+    const restart = ruleBody('\n#restartGameBtn {');
+    expect(restart).toMatch(/min-height:\s*44px/);
+    expect(restart).toMatch(/margin-top:\s*\d+px/);
+    expect(restart).not.toMatch(/background:/);
+    expect(restart).not.toMatch(/border:/);
     expect(restart).not.toMatch(/box-shadow/);
+    expect(restart).not.toMatch(/text-decoration:/);
+    const forcedColors = css.slice(css.indexOf('@media (forced-colors: active)'));
+    expect(forcedColors).toMatch(/\.home-menu-button,[\s\S]*?border:\s*2px solid ButtonText/);
   });
 
   test('puts home actions in one centred column on the lilac, with no white card (#655)', () => {
@@ -85,14 +92,40 @@ describe('home screen button styles (#325) and layout (#601)', () => {
     expect(button).toMatch(/min-width:\s*fit-content/);
   });
 
-  test('restart stays a button and the description moves into How to Play', () => {
-    expect(html).toMatch(/<button id="restartGameBtn" class="hidden">Start a new game<\/button>/);
+  test('New Game is the last button in the menu and the description sits under the tagline', () => {
+    expect(html).toMatch(
+      /<button id="restartGameBtn" class="home-menu-button hidden"><span class="menu-icon" aria-hidden="true">✨<\/span>New Game<\/button>/
+    );
+    const menu = html.match(/<div class="menu">([\s\S]*?)<\/div>\s*<div class="timer-setting">/);
+    expect(menu).not.toBeNull();
+    const menuButtons = Array.from(menu[1].matchAll(/<button id="([^"]+)"/g), (match) => match[1]);
+    expect(menuButtons[menuButtons.length - 2]).toBe('leaderboardBtn');
+    expect(menuButtons[menuButtons.length - 1]).toBe('restartGameBtn');
     const dialogIndex = html.indexOf('id="howToPlayModal"');
-    expect(html.slice(dialogIndex)).toContain('class="home-description"');
-    expect(html.slice(0, dialogIndex)).not.toContain('class="home-description"');
-    const restart = ruleBody('.home-active.container:not(.game-active) #restartGameBtn {');
-    expect(restart).toMatch(/background:\s*transparent/);
-    expect(restart).toMatch(/text-decoration:\s*underline/);
+    expect(html.slice(0, dialogIndex)).toContain('class="home-description"');
+    expect(html.slice(dialogIndex)).not.toContain('class="home-description"');
+    expect(css).not.toContain('.home-active.container:not(.game-active) #restartGameBtn');
+  });
+
+  test('styles the home title, tagline and description', () => {
+    expect(html).toMatch(/<p class="subtitle">Start your musical match-three adventure!<\/p>/);
+    expect(html).not.toMatch(/<em\b[^>]*class="subtitle"/);
+    expect(html).toMatch(/<p class="subtitle">[\s\S]*?<\/p>\s*<p class="home-description">/);
+
+    const h1 = ruleBody('h1 {');
+    expect(h1).toMatch(/font-size:\s*min\(8vw,\s*2\.75rem\)/);
+    expect(h1).toMatch(/color:\s*var\(--color-primary-dark\)/);
+    expect(ruleBody('.title-text {')).toMatch(/white-space:\s*nowrap/);
+
+    const subtitle = ruleBody('.subtitle {');
+    expect(subtitle).toMatch(/font-size:\s*1rem/);
+    expect(subtitle).toMatch(/font-weight:\s*600/);
+    expect(subtitle).toMatch(/color:\s*var\(--color-primary-dark\)/);
+
+    const description = ruleBody('.home-description {');
+    expect(description).toMatch(/font-size:\s*0\.9rem/);
+    expect(description).toMatch(/font-style:\s*italic/);
+    expect(description).toMatch(/color:\s*#4b4b63/i);
   });
 
   test('keeps stat pills and a visible focus ring', () => {
@@ -103,10 +136,9 @@ describe('home screen button styles (#325) and layout (#601)', () => {
     expect(focus).toMatch(/outline-offset:\s*3px/);
   });
 
-  test('shared button chrome does not paint every button with a gradient', () => {
-    const shared = ruleBody('#playBtn,\n#restartGameBtn,\n#continueBtn {');
-    expect(shared).not.toMatch(/linear-gradient/);
-    expect(shared).not.toMatch(/background:/);
+  test('restart does not share the main Play/Continue rule', () => {
+    expect(css).not.toMatch(/#playBtn,[^{]*#restartGameBtn/);
+    expect(ruleBody('\n#restartGameBtn {')).not.toMatch(/background:|linear-gradient/);
   });
 
   test('keeps the shared keyboard focus outline and consistent menu icon size', () => {

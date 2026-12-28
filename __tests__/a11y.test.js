@@ -101,7 +101,7 @@ describe('accessibility checks with axe', () => {
     }
 
     // The rest of the home screen content is hidden instead.
-    expect(getComputedStyle(document.querySelector('.home-description')).display).toBe('none');
+    expect(getComputedStyle(document.querySelector('.home-top .home-description')).display).toBe('none');
     expect(getComputedStyle(document.querySelector('.home-bottom')).display).toBe('none');
   });
 

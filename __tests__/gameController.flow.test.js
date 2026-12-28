@@ -35,6 +35,7 @@ jest.mock('../src/storage.js', () => ({
   addLeaderboardEntry: jest.fn(() => ({ rank: 1, saved: true })),
   getZenBestScore: jest.fn(() => 0),
   saveZenBestScore: jest.fn(() => ({ isNewBest: false, saved: true })),
+  saveLevelBest: jest.fn((_level, score) => ({ best: score, isNewBest: false, saved: true })),
   getUnlockedAchievements: jest.fn(() => []),
   saveUnlockedAchievements: jest.fn(() => true),
   canSave: jest.fn(() => true),

@@ -333,6 +333,15 @@
   margin: 15px 0;
 }
 
+#nextLevelModal p.level-best {
+  margin: 0 0 15px;
+  color: var(--color-primary-dark);
+}
+
+#nextLevelModal p.new-best {
+  margin: 0 0 15px;
+}
+
 #confirmRestartGameDialog {
   position: fixed;
   inset: 0;
