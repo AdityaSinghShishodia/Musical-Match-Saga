@@ -88,7 +88,13 @@ jest.mock('../src/ui.js', () => ({
   updateMovesDisplay: jest.fn(),
   updateScoreDisplay: jest.fn(),
   updateTotalScoreDisplay: jest.fn(),
-  updateHighScoreDisplay: jest.fn(),
+  // Real behaviour so best-score visibility assertions reflect the DOM:
+  // ui.js sets the text and removes 'hidden'; showMenu() re-hides at 0.
+  updateHighScoreDisplay: (highScoreDisplay, highScore) => {
+    if (!highScoreDisplay) {return;}
+    highScoreDisplay.textContent = `Best Score: ${highScore}`;
+    highScoreDisplay.classList.remove('hidden');
+  },
   updateObjectiveCounters: jest.fn(),
 }));
 
@@ -418,6 +424,21 @@ describe('gameController flow', () => {
     showMenu();
 
     expect(dom.highestLevelDisplay.classList.contains('hidden')).toBe(true);
+  });
+
+  test('home best-score display stays hidden until there is a score', () => {
+    storageMock.getHighScore.mockReturnValue(0);
+    storageMock.getHighestLevel.mockReturnValue(3);
+
+    showMenu();
+
+    expect(dom.highScoreDisplay.classList.contains('hidden')).toBe(true);
+
+    storageMock.getHighScore.mockReturnValue(100);
+
+    showMenu();
+
+    expect(dom.highScoreDisplay.classList.contains('hidden')).toBe(false);
   });
 
   describe('focus moves to the new screen', () => {
