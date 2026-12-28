@@ -51,6 +51,9 @@ jest.mock('../src/saveFailureNotice.js', () => {
       reportSaveFailureOnce();
       return false;
     },
+    saveLevelStartOrReport: (levelStart) => {
+      if (!storage.saveLevelStart(levelStart)) { reportSaveFailureOnce(); }
+    },
     resetSaveFailureNotice: () => {
       saveFailureShown = false;
     }

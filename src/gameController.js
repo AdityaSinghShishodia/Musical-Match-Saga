@@ -11,7 +11,7 @@ import {
   updateTimerDisplay,
   updateTotalScoreDisplay
 } from './ui.js';
-import { getHighScore, getHighestLevel, loadGameProgress, saveGameProgress, saveLevelStart, canSave, saveTimerMode, isValidSaveExceptBoard, isValidBoardState, getLeaderboard, hasTutorialCompleted, markTutorialCompleted, isTimerMode, mostGenerousTimerMode } from './storage.js';
+import { getHighScore, getHighestLevel, loadGameProgress, saveGameProgress, canSave, saveTimerMode, isValidSaveExceptBoard, isValidBoardState, getLeaderboard, hasTutorialCompleted, markTutorialCompleted, isTimerMode, mostGenerousTimerMode } from './storage.js';
 import {
   getSafeSymbol,
   hasPossibleMoves,
@@ -26,7 +26,7 @@ import { startTimer, stopTimer, pauseTimerForModal } from './timer.js';
 import { showKeepGoingModal, checkWinCondition } from './boardController.js';
 import { wireUpCellEvents } from './events.js';
 import { showElement, hideElement, announce, formatScore } from './utils.js';
-import { reportSaveFailureOnce, showNotice, clearProgressOrReport } from './saveFailureNotice.js';
+import { reportSaveFailureOnce, showNotice, clearProgressOrReport, saveLevelStartOrReport } from './saveFailureNotice.js';
 import { showTutorial, hideTutorialOverlay } from './tutorial.js';
 import * as dom from './domElements.js';
 
@@ -456,9 +456,7 @@ export function useThisTab() {
     // the final level), so there is nothing to save.
     const levelEndSave = gameState.levelEndSave;
     if (levelEndSave) {
-      if (!saveLevelStart(levelEndSave.level, levelEndSave.lives, levelEndSave.totalScore, gameState.timerMode, { keepGoingUsed: levelEndSave.keepGoingUsed === true, bestScoreAtStart: levelEndSave.bestScoreAtStart })) {
-        reportSaveFailureOnce();
-      }
+      saveLevelStartOrReport({ ...levelEndSave, timerMode: gameState.timerMode });
     } else {
       // The other tab may have saved after this game ended; drop that save so
       // Continue cannot reopen it, and say so if it can't be removed.
@@ -879,7 +877,14 @@ function continueSavedGame() {
   if (savedProgress.movesLeft === 0 && savedProgress.keepGoingUsed) {
     gameState.totalScore = Math.max(0, savedProgress.totalScore - savedProgress.score);
     startLevel(savedProgress.level, 'screen');
-    if (!saveLevelStart(gameState.level, gameState.lives, gameState.totalScore, gameState.timerMode, { keepGoingUsed: gameState.keepGoingUsed, bestScoreAtStart: savedProgress.bestScoreAtStart })) {reportSaveFailureOnce();}
+    saveLevelStartOrReport({
+      level: gameState.level,
+      lives: gameState.lives,
+      totalScore: gameState.totalScore,
+      timerMode: gameState.timerMode,
+      keepGoingUsed: gameState.keepGoingUsed,
+      bestScoreAtStart: savedProgress.bestScoreAtStart,
+    });
     return;
   }
   

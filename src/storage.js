@@ -241,7 +241,7 @@ export function saveGameProgress(gameState, boardState) {
 // The best-score baseline is written in the same save (see
 // saveGameProgress()). When none is given, saveGameProgress() keeps the one
 // already stored.
-export function saveLevelStart(level, lives, totalScore, timerMode, { keepGoingUsed = false, bestScoreAtStart } = {}) {
+export function saveLevelStart({ level, lives, totalScore, timerMode, keepGoingUsed = false, bestScoreAtStart }) {
   const config = LEVELS[level - 1];
   const progress = {
     level, lives, score: 0, totalScore,

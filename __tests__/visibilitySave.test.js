@@ -164,7 +164,7 @@ describe('saving timer on page hide or close', () => {
   test('hiding or closing during the tutorial or on the home screen does not overwrite an existing save', () => {
     const app = bootApp();
     app.storage.markTutorialCompleted();
-    app.storage.saveLevelStart(2, 4, 500, 'normal');
+    app.storage.saveLevelStart({ level: 2, lives: 4, totalScore: 500, timerMode: 'normal' });
     const originalSave = app.storage.loadGameProgress();
 
     // Home screen hide/close leaves the saved game untouched.
