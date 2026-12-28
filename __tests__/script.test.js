@@ -464,6 +464,22 @@ describe('script.js entry point', () => {
     expect(gc.handleSavedGameChangedElsewhere).toHaveBeenCalledTimes(2);
   });
 
+  test('a second finger anywhere on the page forgets the tile under the first one', () => {
+    const tile = document.createElement('div');
+    const touch = (target, fingers) => {
+      const event = new Event('touchstart', { bubbles: true });
+      event.touches = Array(fingers).fill({ clientX: 0, clientY: 0 });
+      target.dispatchEvent(event);
+    };
+
+    gameState.touchStartCell = tile;
+    touch(byId('homeBtn'), 1);
+    expect(gameState.touchStartCell).toBe(tile);
+
+    touch(byId('homeBtn'), 2);
+    expect(gameState.touchStartCell).toBeNull();
+  });
+
   describe('pausing the timer when the tab is hidden', () => {
     beforeEach(() => {
       jest.useFakeTimers();
