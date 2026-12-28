@@ -166,6 +166,8 @@ Musical-Match-Saga/
 │   ├── events.js                 # attaches input listeners to each tile
 │   ├── game.js                   # core helpers: swapping tiles, adjacency, scoring
 │   ├── timer.js                  # level countdown timer
+│   ├── tutorial.js               # guided tutorial for first-time players
+│   ├── achievements.js           # achievements: what unlocks them, and the achievements screen
 │   ├── storage.js                # saves/loads best score and progress in localStorage
 │   ├── saveFailureNotice.js      # the shared "Couldn't save your progress" notice
 │   ├── ui.js                     # updates the HUD (moves, score, lives, timer, objectives)
@@ -179,13 +181,21 @@ Musical-Match-Saga/
 │   ├── base.css                  # shared colours, fonts and layout
 │   ├── home.css                  # home/menu screen
 │   ├── game.css                  # game board and HUD
-│   ├── modals.css                # pop-ups: level complete, level failed, game over, congratulations, how to play, return home
-│   ├── accessibility-privacy.css                 # accessibility statement and privacy policy pages
+│   ├── modals.css                # all the dialogs
+│   ├── accessibility-privacy.css # accessibility statement and privacy policy pages
+│   ├── noscript.css              # hides the menu when JavaScript is turned off
 │   └── fonts/                    # self-hosted Pacifico webfont and its licence (OFL.txt)
 │
 ├── images/                       # screenshots and app icons
-├── .github/workflows/
-│   └── deploy-pages.yml          # publishes the game to GitHub Pages on every push to main
+├── docs/
+│   └── documentation-style-guide.md  # how to write the documentation
+├── .github/
+│   ├── workflows/
+│   │   └── deploy-pages.yml      # publishes the game to GitHub Pages on every push to main
+│   ├── ISSUE_TEMPLATE/
+│   │   └── documentation.yml     # form for reporting a documentation problem
+│   ├── pull_request_template.md  # what to fill in when opening a pull request
+│   └── FUNDING.yml               # adds the Sponsor button on GitHub
 │
 ├── index.html                    # the game page
 ├── privacy.html                  # privacy policy (no data collected; progress stays in your browser)
@@ -200,6 +210,9 @@ Musical-Match-Saga/
 ├── package-lock.json
 ├── CONTRIBUTING.md               # how to contribute
 ├── CODE_OF_CONDUCT.md            # community standards
+├── CONTRIBUTORS.md               # everyone who has helped
+├── ROADMAP.md                    # the three stages the game is built in
+├── SUPPORT.md                    # where to get help, and answers to common questions
 ├── LICENSE                       # MIT License
 └── README.md
 ```
