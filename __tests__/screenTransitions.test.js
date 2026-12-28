@@ -44,11 +44,14 @@ describe('screen transitions', () => {
     document.body.innerHTML = '';
   });
 
-  function finishAnimation(element) {
+  function finishAnimation(element, animationName = 'levelScreenFade') {
     const event = new Event('animationend', { bubbles: true });
-    Object.defineProperty(event, 'animationName', { value: 'levelScreenFade' });
+    Object.defineProperty(event, 'animationName', { value: animationName });
     element.dispatchEvent(event);
   }
+
+  const tiles = () => Array.from(document.querySelectorAll('#gameBoard .cell'));
+  const landTiles = () => tiles().forEach(tile => finishAnimation(tile, 'levelTileArrival'));
 
   test('starting a game focuses the heading immediately and waits before accepting moves or starting the timer', () => {
     controller.startGame();
@@ -63,6 +66,8 @@ describe('screen transitions', () => {
     jest.advanceTimersByTime(200);
     expect(gameState.timer).toBe(time);
     finishAnimation(screen);
+    expect(gameState.isTransitioning).toBe(true);
+    landTiles();
     expect(gameState.isTransitioning).toBe(false);
     expect(screen.classList.contains('game-entering')).toBe(false);
     jest.advanceTimersByTime(1000);
@@ -71,7 +76,7 @@ describe('screen transitions', () => {
 
   test('next level reveals its heading and starts its timer after the board transition', () => {
     controller.startGame();
-    finishAnimation(document.getElementById('game-board-container'));
+    landTiles();
     controller.nextLevel();
     const board = document.getElementById('gameBoard');
     expect(document.getElementById('levelDisplay').textContent).toBe('Level 2');
@@ -80,8 +85,64 @@ describe('screen transitions', () => {
     expect(gameState.timerInterval).toBeNull();
     controller.nextLevel();
     expect(gameState.level).toBe(2);
-    finishAnimation(board);
+    landTiles();
+    expect(board.classList.contains('level-entering')).toBe(false);
     expect(gameState.timerInterval).not.toBeNull();
+  });
+
+  test.each([
+    ['the first level', () => controller.startGame()],
+    ['the next level', () => controller.nextLevel()],
+    ['a restarted level', () => controller.restartLevel()],
+  ])('%s drops the tiles in from the bottom row up and blocks input until the last one lands', (_name, start) => {
+    controller.startGame();
+    landTiles();
+    controller.showMenu();
+    start();
+
+    const cells = tiles();
+    const delays = cells.map(cell => cell.style.getPropertyValue('--level-tile-delay'));
+    expect(delays.filter((_delay, index) => index % 7 === 0))
+      .toEqual(['240ms', '200ms', '160ms', '120ms', '80ms', '40ms', '0ms']);
+
+    cells.slice(1).forEach(cell => finishAnimation(cell, 'levelTileArrival'));
+    cells[10].click();
+    expect(gameState.selectedCell).toBeNull();
+    expect(gameState.timerInterval).toBeNull();
+
+    finishAnimation(cells[0], 'levelTileArrival');
+    expect(cells[0].style.getPropertyValue('--level-tile-delay')).toBe('');
+    expect(gameState.timerInterval).not.toBeNull();
+    cells[10].click();
+    expect(gameState.selectedCell).toBe(cells[10]);
+  });
+
+  test('switching reduced motion on while the tiles drop shows the board and starts the timer', () => {
+    let onChange;
+    window.matchMedia.mockReturnValue({
+      matches: false,
+      addEventListener: (_type, listener) => { onChange = listener; },
+      removeEventListener: jest.fn(),
+    });
+    controller.startGame();
+    jest.advanceTimersByTime(200);
+    expect(gameState.isTransitioning).toBe(true);
+
+    onChange({ matches: true });
+    expect(gameState.isTransitioning).toBe(false);
+    expect(document.getElementById('gameBoard').classList.contains('level-entering')).toBe(false);
+    expect(gameState.timerInterval).not.toBeNull();
+  });
+
+  test('the drop takes about half a second and only animates transform and opacity', () => {
+    const css = readFileSync('styles/game.css', 'utf8');
+    const { BOARD_SIZE, LEVEL_TILE_DROP_DURATION_MS, LEVEL_TILE_ROW_DELAY_MS } = require('../src/constants.js');
+    expect((BOARD_SIZE - 1) * LEVEL_TILE_ROW_DELAY_MS + LEVEL_TILE_DROP_DURATION_MS).toBe(500);
+    expect(css).toContain(`--level-tile-drop-duration: ${LEVEL_TILE_DROP_DURATION_MS}ms;`);
+
+    const keyframes = css.match(/@keyframes levelTileArrival\s*\{([\s\S]*?)\r?\n\}/)[1];
+    const properties = Array.from(keyframes.matchAll(/([a-z-]+)\s*:/g), match => match[1]);
+    expect(new Set(properties)).toEqual(new Set(['opacity', 'transform', 'animation-timing-function']));
   });
 
   test('returning home cancels the pending countdown', () => {
@@ -107,7 +168,7 @@ describe('screen transitions', () => {
     const cell = document.querySelector('.cell');
     cell.click();
     expect(gameState.selectedCell).toBeNull();
-    finishAnimation(document.getElementById('game-board-container'));
+    landTiles();
     cell.click();
     expect(gameState.selectedCell).toBe(cell);
     expect(gameState.timerInterval).toBeNull();
@@ -115,7 +176,9 @@ describe('screen transitions', () => {
 
   test('fallback releases the input lock if animationend is missing', () => {
     controller.startGame();
-    jest.advanceTimersByTime(350);
+    jest.advanceTimersByTime(999);
+    expect(gameState.isTransitioning).toBe(true);
+    jest.advanceTimersByTime(1);
     expect(gameState.isTransitioning).toBe(false);
     expect(gameState.timerInterval).not.toBeNull();
   });
