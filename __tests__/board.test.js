@@ -537,3 +537,69 @@ describe('tile data, match shapes, and special pieces', () => {
     }
   });
 });
+
+describe('boards without a possible move', () => {
+  // Diagonal stripes: no line of 3, and no swap that makes one.
+  const stripes = (_grid, row, col, symbols) => symbols[(row + col) % symbols.length];
+
+  function expectPlayable(gameBoard) {
+    const grid = readGrid(gameBoard, BOARD_SIZE);
+    expect(gameBoard.children).toHaveLength(BOARD_SIZE * BOARD_SIZE);
+    expect(findMatches(grid)).toHaveLength(0);
+    expect(hasPossibleMoves(grid)).toBe(true);
+    return grid.flat().filter(tile => tile.special);
+  }
+
+  test.each([20, 25, 300])('a new board is playable after %i boards without a move', count => {
+    let boards = 0;
+    const symbolFor = (grid, row, col, symbols) => {
+      if (row === 0 && col === 0) {boards++;}
+      return (boards <= count ? stripes : getSafeSymbol)(grid, row, col, symbols);
+    };
+    const gameBoard = document.createElement('div');
+
+    generateGameBoard(gameBoard, BOARD_SIZE, SYMBOLS, symbolFor, hasPossibleMoves, () => {});
+
+    expect(boards).toBeGreaterThan(count);
+    expectPlayable(gameBoard);
+  });
+
+  test('gives up after 1000 boards and places a near-match', () => {
+    const checkMoves = jest.fn(hasPossibleMoves);
+    const gameBoard = document.createElement('div');
+
+    generateGameBoard(gameBoard, BOARD_SIZE, SYMBOLS, stripes, checkMoves, () => {});
+
+    expect(checkMoves).toHaveBeenCalledTimes(1000);
+    expect(checkMoves.mock.results.every(result => result.value === false)).toBe(true);
+    expectPlayable(gameBoard);
+  });
+
+  test('the near-match leaves special pieces alone', () => {
+    const special = createTile(SYMBOLS[0], SPECIAL_TYPES.ROW_CLEAR);
+    const gameBoard = document.createElement('div');
+
+    // Wherever the special piece lands, it is still there and the board is playable.
+    for (let i = 0; i < 50; i++) {
+      const limit = jest.fn(() => false);
+      generateGameBoard(gameBoard, BOARD_SIZE, SYMBOLS, stripes, limit, () => {}, [special]);
+      expect(expectPlayable(gameBoard)).toEqual([special]);
+    }
+  });
+
+  test('a reshuffle that finds no move ends with a playable board and its special pieces', () => {
+    const special = createTile('only here', SPECIAL_TYPES.ROW_CLEAR);
+    const gameBoard = document.createElement('div');
+    // Every symbol is different, so no order of these tiles has a move.
+    for (let i = 0; i < BOARD_SIZE * BOARD_SIZE; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      gameBoard.appendChild(cell);
+      setTileData(cell, i === 0 ? special : createTile(`symbol ${i}`));
+    }
+
+    reshuffleBoard(gameBoard, BOARD_SIZE, SYMBOLS, stripes, hasPossibleMoves, () => {});
+
+    expect(expectPlayable(gameBoard)).toEqual([special]);
+  });
+});

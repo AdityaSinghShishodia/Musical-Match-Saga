@@ -238,6 +238,36 @@ export function getSafeSymbol(grid, row, col, SYMBOLS) {
 }
 
 
+// Far more than a real board ever needs; it only keeps a bug from freezing the page.
+const MAX_GENERATION_ATTEMPTS = 1000;
+
+// Puts three equal symbols one swap away from a line of 3, on cells without a
+// special piece and without making a ready line:
+//   X X .
+//   . . X
+function placeNearMatch(tileGrid, SYMBOLS) {
+  const directions = [(line, pos) => [line, pos], (line, pos) => [pos, line]];
+  for (const cellAt of directions) {
+    for (let line = 0; line + 1 < tileGrid.length; line++) {
+      for (let pos = 0; pos + 2 < tileGrid.length; pos++) {
+        const same = [cellAt(line, pos), cellAt(line, pos + 1), cellAt(line + 1, pos + 2)];
+        const gap = cellAt(line, pos + 2);
+        const before = [...same, gap].map(([row, col]) => tileGrid[row][col]);
+        if (before.some(tile => tile.special)) {continue;}
+        for (const symbol of SYMBOLS) {
+          for (const other of SYMBOLS) {
+            if (other === symbol) {continue;}
+            same.forEach(([row, col]) => { tileGrid[row][col] = createTile(symbol); });
+            tileGrid[gap[0]][gap[1]] = createTile(other);
+            if (findMatches(tileGrid).length === 0) {return;}
+          }
+        }
+        [...same, gap].forEach(([row, col], index) => { tileGrid[row][col] = before[index]; });
+      }
+    }
+  }
+}
+
 /**
  * Generates a new game board with random symbols, ensuring at least one possible move.
  * @param {HTMLElement} gameBoard
@@ -259,8 +289,9 @@ export function generateGameBoard(gameBoard, BOARD_SIZE, SYMBOLS, getSafeSymbolF
   let attempts = 0;
   let hasMove;
   let hasImmediateMatch;
+  let tileGrid;
+  let lastGridWithoutLine;
   do {
-    gameBoard.innerHTML = '';
     const grid = Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(null));
     const specialAt = new Map();
 
@@ -277,26 +308,37 @@ export function generateGameBoard(gameBoard, BOARD_SIZE, SYMBOLS, getSafeSymbolF
 
     for (let row = 0; row < BOARD_SIZE; row++) {
       for (let col = 0; col < BOARD_SIZE; col++) {
-        const specialTile = specialAt.get(`${row},${col}`);
-        const symbol = specialTile?.symbol || getSafeSymbolFn(grid, row, col, SYMBOLS);
-        if (!specialTile) {grid[row][col] = symbol;}
-        const cell = document.createElement('div');
-        cell.className = 'cell';
-        cell.draggable = true;
-        cell.tabIndex = 0;
-        cell.setAttribute('role', 'button');
-        cell.dataset.row = row;
-        cell.dataset.col = col;
-        gameBoard.appendChild(cell);
-        setTileData(cell, createTile(symbol, specialTile?.special || null));
+        if (!specialAt.has(`${row},${col}`)) {grid[row][col] = getSafeSymbolFn(grid, row, col, SYMBOLS);}
       }
     }
+    tileGrid = grid.map((symbols, row) => symbols.map((symbol, col) =>
+      createTile(symbol, specialAt.get(`${row},${col}`)?.special || null)));
     // Check for at least one possible move and no ready-made matches
-    const tileGrid = readGrid(gameBoard, BOARD_SIZE);
     hasMove = hasPossibleMovesFn(tileGrid);
     hasImmediateMatch = findMatches(tileGrid).length > 0;
+    if (!hasImmediateMatch) {lastGridWithoutLine = tileGrid;}
     attempts++;
-  } while ((!hasMove || hasImmediateMatch) && attempts < 20);
+  } while ((!hasMove || hasImmediateMatch) && attempts < MAX_GENERATION_ATTEMPTS);
+
+  if (!hasMove || hasImmediateMatch) {
+    tileGrid = lastGridWithoutLine || tileGrid;
+    placeNearMatch(tileGrid, SYMBOLS);
+  }
+
+  gameBoard.innerHTML = '';
+  for (let row = 0; row < BOARD_SIZE; row++) {
+    for (let col = 0; col < BOARD_SIZE; col++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.draggable = true;
+      cell.tabIndex = 0;
+      cell.setAttribute('role', 'button');
+      cell.dataset.row = row;
+      cell.dataset.col = col;
+      gameBoard.appendChild(cell);
+      setTileData(cell, tileGrid[row][col]);
+    }
+  }
   // Always re-attach listeners after board generation
   if (typeof wireUpCellEvents === 'function') {
     wireUpCellEvents();
