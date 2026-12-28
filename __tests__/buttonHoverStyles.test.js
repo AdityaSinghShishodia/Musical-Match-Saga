@@ -87,7 +87,6 @@ function scanActiveRule(css, selector) {
 const homeButtons = [
   '#playBtn',
   '#continueBtn',
-  '#restartGameBtn',
   '.home-menu-button',
 ];
 const modalMainButtons = [
