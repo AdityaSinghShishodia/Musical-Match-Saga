@@ -133,16 +133,6 @@ export function readGrid(gameBoard, boardSize) {
 }
 
 /**
- * Returns a 2D grid of { symbol, special } tile objects from the board.
- * @param {HTMLElement} gameBoard
- * @param {number} BOARD_SIZE
- * @returns {{symbol: string, special: string|null}[][]}
- */
-export function getTileGrid(gameBoard, BOARD_SIZE) {
-  return readGrid(gameBoard, BOARD_SIZE);
-}
-
-/**
  * Finds all straight horizontal and vertical match runs (3+ in a row) in a plain grid.
  * Accepts either string[][] or { symbol, special }[][] and never touches the DOM.
  * Each straight line is reported with its positions, direction, length, and symbol,
@@ -192,15 +182,6 @@ export function findMatches(grid) {
   }
 
   return matchedGroups;
-}
-
-/**
- * Alias for findMatches(), kept for callers importing the previous name.
- * @param {(string|{symbol: string, special?: string|null})[][]} tileGrid
- * @returns {Array<{positions: {row: number, col: number}[], direction: 'horizontal'|'vertical', length: number, symbol: string}>}
- */
-export function findMatchesInGrid(tileGrid) {
-  return findMatches(tileGrid);
 }
 
 /**

@@ -239,24 +239,9 @@ export function saveGameProgress(gameState, boardState) {
 
 // An empty board tells Continue to generate a fresh board for this level.
 // The best-score baseline is written in the same save (see
-// saveGameProgress()), so the level start and the baseline cannot be saved
-// separately. Callers pass it in an options object:
-// saveLevelStart(level, lives, totalScore, timerMode,
-//   { keepGoingUsed, bestScoreAtStart }).
-// The trailing positional form (keepGoingUsed, bestScoreAtStart) is also
-// accepted. When no baseline is given, saveGameProgress() keeps the one
-// already stored, as it does for mid-level autosaves.
-export function saveLevelStart(level, lives, totalScore, timerMode, keepGoingUsedOrOptions = false, bestScoreAtStartArg) {
-  let keepGoingUsed = keepGoingUsedOrOptions;
-  let bestScoreAtStart = bestScoreAtStartArg;
-  if (keepGoingUsedOrOptions !== null && typeof keepGoingUsedOrOptions === 'object') {
-    keepGoingUsed = keepGoingUsedOrOptions.keepGoingUsed;
-    if (bestScoreAtStart === undefined) {
-      bestScoreAtStart = keepGoingUsedOrOptions.bestScoreAtStart;
-    }
-  } else if (bestScoreAtStart !== null && typeof bestScoreAtStart === 'object') {
-    bestScoreAtStart = bestScoreAtStart.bestScoreAtStart;
-  }
+// saveGameProgress()). When none is given, saveGameProgress() keeps the one
+// already stored.
+export function saveLevelStart(level, lives, totalScore, timerMode, { keepGoingUsed = false, bestScoreAtStart } = {}) {
   const config = LEVELS[level - 1];
   const progress = {
     level, lives, score: 0, totalScore,
@@ -359,11 +344,6 @@ export function isValidSaveExceptBoard(save) {
   return expectedLabels.every(
     (label) => Object.prototype.hasOwnProperty.call(objectives, label) && isNumberAtLeastZero(objectives[label])
   );
-}
-
-// True if the whole save, including the board, is usable.
-export function isValidSave(save) {
-  return isValidSaveExceptBoard(save) && isValidBoardState(save.boardState);
 }
 
 export function getTimerMode() {

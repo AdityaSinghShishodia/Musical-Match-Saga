@@ -31,9 +31,6 @@ export function resetTutorialStatusWrapper() {
   resetTutorialStatus();
 }
 
-// Aborts the listeners attached to board cells for the current step, so a
-// closed or skipped tutorial cannot be reopened by activating a cell later.
-let stepAbortController = null;
 let previouslyFocusedElement = null;
 let hiddenBackgroundElements = [];
 
@@ -270,9 +267,6 @@ function showTutorialStep(stepIndex, onComplete, steps) {
   hideTutorialOverlay();
   insertTutorialStyles();
 
-  stepAbortController = new AbortController();
-  const { signal } = stepAbortController;
-
   const activeSteps = steps || buildTutorialSteps();
   const step = activeSteps[stepIndex];
 
@@ -377,16 +371,6 @@ function showTutorialStep(stepIndex, onComplete, steps) {
     if (actionBtn) {
       actionBtn.addEventListener('click', performHighlightedSwap);
     }
-    [firstCell, secondCell].forEach((cell) => {
-      if (!cell) { return; }
-      cell.addEventListener('click', performHighlightedSwap, { once: true, signal });
-      cell.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          performHighlightedSwap();
-        }
-      }, { once: true, signal });
-    });
   }
 
   // Set up skip button
@@ -464,10 +448,6 @@ function setupKeyboardNavigation(overlay, skipBtn, onComplete) {
 }
 
 export function hideTutorialOverlay() {
-  if (stepAbortController) {
-    stepAbortController.abort();
-    stepAbortController = null;
-  }
   unhighlightAll();
   restoreBackgroundInert();
   const overlay = document.querySelector('.tutorial-overlay');
